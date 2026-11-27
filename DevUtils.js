@@ -4581,6 +4581,7 @@ function vcRenderSwatches() {
 function vcSetBase(hex, generate = true) {
   vcBase.value = hex; vcBaseHex.value = hex; vcBaseHex.classList.remove('err');
   if (generate) vcGenerate(); else vcRenderSwatches();
+  if (typeof vcMarkBase === 'function') vcMarkBase();
 }
 
 // Build the four color rows
@@ -4645,7 +4646,19 @@ document.getElementById('vcPresets').addEventListener('click', e => {
   vcSetBase(p[2], false);
   runVc();
 });
-vcSetBase(vcState.activity, false);
+// Curated base colors: all keep white text at WCAG AA (4.5:1) or better
+const VC_BASES = [
+  ['Indigo', '#4f46e5'], ['Royal blue', '#1d4ed8'], ['Ocean', '#0369a1'], ['Teal', '#0f766e'], ['Emerald', '#047857'],
+  ['Violet', '#7c3aed'], ['Plum', '#a21caf'], ['Crimson', '#be123c'], ['Rust', '#c2410c'], ['Slate', '#334155']
+];
+const vcBasePresets = document.getElementById('vcBasePresets');
+vcBasePresets.innerHTML = VC_BASES.map(([n, c]) =>
+  `<button class="vc-bp" data-hex="${c}" style="background:${c}" title="${n} ${c} (${vcContrast(c, '#ffffff').toFixed(1)}:1 with white)" aria-label="${n}"></button>`).join('');
+vcBasePresets.addEventListener('click', e => { const b = e.target.closest('.vc-bp'); if (b) vcSetBase(b.dataset.hex); });
+const vcMarkBase = () => vcBasePresets.querySelectorAll('.vc-bp').forEach(b => b.classList.toggle('on', b.dataset.hex === vcBase.value));
+vcBase.addEventListener('input', vcMarkBase);
+vcBaseHex.addEventListener('input', vcMarkBase);
+vcSetBase(VC_BASES[0][1]);
 
 /* boot with Unix Time Converter */
 selectTool('Unix Time Converter');

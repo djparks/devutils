@@ -691,3 +691,7 @@
   .vc-statusbar span:not(.vc-spacer):not(.vc-remote):hover{background:var(--vc-statusHover)}
   .vc-statusbar .vc-remote{background:var(--vc-remote);padding:0 10px;font-weight:700}
   @media (max-width:600px){.vc-side{display:none}.vc-menu{display:none}}
+  .vc-base-presets{display:flex;flex-wrap:wrap;gap:7px}
+  .vc-bp{width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.18);cursor:pointer;padding:0;transition:transform .12s ease}
+  .vc-bp:hover{transform:scale(1.12)}
+  .vc-bp.on{border-color:#fff;box-shadow:0 0 0 2px var(--accent)}
