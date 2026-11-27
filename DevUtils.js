@@ -4,7 +4,7 @@ const TOOLS = [
   ['64','Base64 String Encode/Decode'],
   ['✳️','JWT Debugger'], ['%','URL Encode/Decode'],
   ['⇄','YAML / JSON / Properties'], ['01','Number Base Converter'],
-  ['📅','Date Calculator'], ['#','Hash Generator'], ['🔐','Chmod Calculator'], ['ms','Milliseconds to Seconds'], ['⏰','Cron Expression'], ['🛡️','SAML Parser'], ['{}','JSON Path Highlighter'], ['≠','Text Comparator']
+  ['📅','Date Calculator'], ['#','Hash Generator'], ['🔐','Chmod Calculator'], ['ms','Milliseconds to Seconds'], ['⏰','Cron Expression'], ['🛡️','SAML Parser'], ['{}','JSON Path Highlighter'], ['≠','Text Comparator'], ['🎨','VS Code Workspace Colors']
 ];
 
 let currentTool = 'Unix Time Converter';
@@ -46,6 +46,7 @@ function selectTool(name) {
   const sbToolEl = document.getElementById('sbTool');
   const jpToolEl = document.getElementById('jpTool');
   const tdToolEl = document.getElementById('tdTool');
+  const vcToolEl = document.getElementById('vcTool');
   const otherToolEl = document.getElementById('otherTool');
 
   unixToolEl.style.display = 'none';
@@ -62,6 +63,7 @@ function selectTool(name) {
   sbToolEl.style.display = 'none';
   jpToolEl.style.display = 'none';
   tdToolEl.style.display = 'none';
+  vcToolEl.style.display = 'none';
   otherToolEl.style.display = 'none';
 
   if (name === 'Unix Time Converter') {
@@ -105,6 +107,9 @@ function selectTool(name) {
   } else if (name === 'Text Comparator') {
     tdToolEl.style.display = 'flex';
     runTd();
+  } else if (name === 'VS Code Workspace Colors') {
+    vcToolEl.style.display = 'flex';
+    runVc();
   } else {
     otherToolEl.style.display = 'flex';
     document.getElementById('otherToolName').textContent = name;
@@ -4352,6 +4357,295 @@ document.getElementById('tdClear').onclick = () => { tdA.value = tdB.value = '';
     f.text().then(txt => { t.value = txt; runTd(); });
   });
 });
+
+/* ---------------- VS Code Workspace Colors ---------------- */
+const VC_AREAS = [
+  ['activity', 'Activity bar', 'activityBar.background'],
+  ['title', 'Title bar', 'titleBar.activeBackground'],
+  ['status', 'Status bar', 'statusBar.background'],
+  ['editor', 'Editor background', 'editor.background']
+];
+// Approximations of each theme's own colors for these four areas
+const VC_PRESETS = [
+  ['dark', 'Dark Modern', '#181818', '#181818', '#181818', '#1f1f1f'],
+  ['dark', 'Dark+ (classic)', '#333333', '#3c3c3c', '#007acc', '#1e1e1e'],
+  ['dark', 'Monokai', '#272822', '#1e1f1c', '#414339', '#272822'],
+  ['dark', 'Dracula', '#343746', '#21222c', '#191a21', '#282a36'],
+  ['dark', 'One Dark Pro', '#282c34', '#21252b', '#21252b', '#282c34'],
+  ['dark', 'Solarized Dark', '#003847', '#002c39', '#00212b', '#002b36'],
+  ['dark', 'Nord', '#2e3440', '#2e3440', '#3b4252', '#2e3440'],
+  ['dark', 'GitHub Dark', '#010409', '#010409', '#0d1117', '#0d1117'],
+  ['dark', 'Night Owl', '#011627', '#011627', '#011627', '#011627'],
+  ['dark', 'Tokyo Night', '#16161e', '#16161e', '#16161e', '#1a1b26'],
+  ['dark', 'Gruvbox Dark', '#282828', '#282828', '#282828', '#282828'],
+  ['dark', 'Catppuccin Mocha', '#11111b', '#11111b', '#11111b', '#1e1e2e'],
+  ['light', 'Light Modern', '#f8f8f8', '#f8f8f8', '#f8f8f8', '#ffffff'],
+  ['light', 'Light+ (classic)', '#2c2c2c', '#dddddd', '#007acc', '#ffffff'],
+  ['light', 'Solarized Light', '#ddd6c1', '#eee8d5', '#eee8d5', '#fdf6e3'],
+  ['light', 'GitHub Light', '#ffffff', '#f6f8fa', '#ffffff', '#ffffff'],
+  ['light', 'Catppuccin Latte', '#dce0e8', '#dce0e8', '#dce0e8', '#eff1f5'],
+  ['light', 'Quiet Light', '#ededf5', '#c4b7d7', '#705697', '#f5f5f5'],
+  ['light', 'Ayu Light', '#f8f9fa', '#f8f9fa', '#f8f9fa', '#fcfcfc'],
+  ['light', 'Atom One Light', '#fafafa', '#eaeaeb', '#fafafa', '#fafafa']
+];
+// Hue offsets: status bar takes the main accent, title bar the second (null = a shade of the base)
+const VC_HARMONY = {
+  complementary: ['Complementary', 180, null], analogous: ['Analogous', 30, -30], triadic: ['Triadic', 120, 240],
+  split: ['Split complementary', 150, 210], tetradic: ['Tetradic (square)', 180, 90], mono: ['Monochromatic', null, null]
+};
+
+const vcClamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const vcHex = s => {
+  let t = (s || '').trim().replace(/^#/, '');
+  if (/^[0-9a-f]{3}$/i.test(t)) t = t.replace(/./g, c => c + c);
+  return /^[0-9a-f]{6}$/i.test(t) ? '#' + t.toLowerCase() : null;
+};
+const vcRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const vcToHex = (r, g, b) => '#' + [r, g, b].map(v => Math.round(vcClamp(v, 0, 255)).toString(16).padStart(2, '0')).join('');
+function vcHsl(hex) {
+  const [r, g, b] = vcRgb(hex).map(v => v / 255);
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2;
+  let h = 0, s = 0;
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    h *= 60;
+  }
+  return [h, s * 100, l * 100];
+}
+function vcFromHsl(h, s, l) {
+  h = ((h % 360) + 360) % 360; s = vcClamp(s, 0, 100) / 100; l = vcClamp(l, 0, 100) / 100;
+  const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l);
+  const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1));
+  return vcToHex(f(0) * 255, f(8) * 255, f(4) * 255);
+}
+const vcLum = hex => {
+  const [r, g, b] = vcRgb(hex).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const vcContrast = (a, b) => { const x = vcLum(a), y = vcLum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+const vcFg = bg => vcContrast(bg, '#ffffff') >= vcContrast(bg, '#1e1e1e') ? '#ffffff' : '#1e1e1e';
+const vcIsDark = hex => vcLum(hex) < 0.18;
+const vcShade = (hex, dl) => { const [h, s, l] = vcHsl(hex); return vcFromHsl(h, s, l + dl); };
+const vcMix = (a, b, t) => { const A = vcRgb(a), B = vcRgb(b); return vcToHex(...A.map((v, i) => v + (B[i] - v) * t)); };
+
+const vcState = { activity: '#1e3a8a', title: '#172c6b', status: '#8a6d1e', editor: '#14161c' };
+const vcLocks = new Set();
+let vcMode = 'dark';
+const vcBase = document.getElementById('vcBase');
+const vcBaseHex = document.getElementById('vcBaseHex');
+const vcHarmonySel = document.getElementById('vcHarmony');
+const vcRows = document.getElementById('vcRows');
+const vcWin = document.getElementById('vcWin');
+const vcJson = document.getElementById('vcJson');
+
+function vcSettings() {
+  const { activity: a, title: t, status: s, editor: e } = vcState;
+  const full = document.getElementById('vcFull').checked;
+  const fa = vcFg(a), ft = vcFg(t), fs = vcFg(s), dark = vcIsDark(e), fe = dark ? '#d4d4d4' : '#1f1f1f';
+  // Accent for badges and highlights: the status bar color unless it blends into the activity bar
+  let accent = s;
+  if (vcContrast(accent, a) < 1.6) { const [h, sat] = vcHsl(a); accent = vcFromHsl(h + 180, Math.max(sat, 55), vcIsDark(a) ? 55 : 42); }
+  const [sh, ss] = vcHsl(s);
+  const debug = vcFromHsl(sh + 180, Math.max(ss, 55), 42);
+  const c = {
+    'activityBar.background': a,
+    'activityBar.foreground': fa,
+    'activityBar.inactiveForeground': fa + '99',
+    'activityBar.activeBorder': fa,
+    'activityBarBadge.background': accent,
+    'activityBarBadge.foreground': vcFg(accent),
+    'titleBar.activeBackground': t,
+    'titleBar.activeForeground': ft,
+    'titleBar.inactiveBackground': t + '99',
+    'titleBar.inactiveForeground': ft + '99',
+    'titleBar.border': t,
+    'statusBar.background': s,
+    'statusBar.foreground': fs,
+    'statusBar.border': s,
+    'statusBarItem.hoverBackground': vcShade(s, vcIsDark(s) ? 10 : -10),
+    'statusBarItem.remoteBackground': vcShade(s, vcIsDark(s) ? 6 : -6),
+    'statusBarItem.remoteForeground': fs,
+    'statusBar.noFolderBackground': s,
+    'statusBar.debuggingBackground': debug,
+    'statusBar.debuggingForeground': vcFg(debug),
+    'editor.background': e,
+    'editor.foreground': fe,
+    'editorGutter.background': e,
+    'editor.lineHighlightBackground': fe + '12',
+    'editorLineNumber.foreground': fe + '66',
+    'editorLineNumber.activeForeground': fe + 'cc'
+  };
+  if (full) {
+    const side = vcShade(e, -3), border = vcMix(side, fe, dark ? 0.1 : 0.12);
+    Object.assign(c, {
+      'sideBar.background': side,
+      'sideBar.foreground': fe + 'cc',
+      'sideBar.border': border,
+      'sideBarSectionHeader.background': side,
+      'editorGroupHeader.tabsBackground': side,
+      'editorGroupHeader.tabsBorder': border,
+      'tab.activeBackground': e,
+      'tab.activeForeground': fe,
+      'tab.inactiveBackground': side,
+      'tab.inactiveForeground': fe + '99',
+      'tab.border': border,
+      'tab.activeBorderTop': accent,
+      'panel.background': e,
+      'panel.border': border,
+      'terminal.background': e,
+      'focusBorder': accent
+    });
+  }
+  return c;
+}
+
+function vcRenderPreview(c) {
+  const dark = vcIsDark(vcState.editor);
+  const def = dark ? { side: '#181818', fg: '#cccccc', border: '#2b2b2b' } : { side: '#f8f8f8', fg: '#3b3b3b', border: '#e5e5e5' };
+  const v = {
+    act: c['activityBar.background'], actFg: c['activityBar.foreground'], actIfg: c['activityBar.inactiveForeground'],
+    badge: c['activityBarBadge.background'], badgeFg: c['activityBarBadge.foreground'],
+    title: c['titleBar.activeBackground'], titleFg: c['titleBar.activeForeground'],
+    status: c['statusBar.background'], statusFg: c['statusBar.foreground'], statusHover: c['statusBarItem.hoverBackground'],
+    remote: c['statusBarItem.remoteBackground'],
+    ed: c['editor.background'], edFg: c['editor.foreground'], ln: c['editorLineNumber.foreground'], lnAct: c['editorLineNumber.activeForeground'],
+    lh: c['editor.lineHighlightBackground'],
+    side: c['sideBar.background'] || def.side, sideFg: c['sideBar.foreground'] || def.fg, border: c['sideBar.border'] || def.border,
+    tabs: c['editorGroupHeader.tabsBackground'] || def.side, tabTop: c['tab.activeBorderTop'] || 'transparent',
+    accent: c['focusBorder'] || c['activityBarBadge.background'],
+    kw: dark ? '#569cd6' : '#0000ff', str: dark ? '#ce9178' : '#a31515', fn: dark ? '#dcdcaa' : '#795e26',
+    cm: dark ? '#6a9955' : '#008000', num: dark ? '#b5cea8' : '#098658', vr: dark ? '#9cdcfe' : '#001080'
+  };
+  for (const [k, val] of Object.entries(v)) vcWin.style.setProperty('--vc-' + k, val);
+}
+
+function vcHighlightJson(text) {
+  return esc(text).replace(/("(?:[^"\\]|\\.)*")(\s*:)?/g, (m, str, colon) => {
+    if (colon) return `<span class="k">${str}</span>${colon}`;
+    const hex = str.match(/^"(#[0-9a-f]{6})([0-9a-f]{2})?"$/i);
+    return hex ? `<span class="s"><i class="vc-dot" style="background:${hex[1]}${hex[2] ? ';opacity:' + (parseInt(hex[2], 16) / 255).toFixed(2) : ''}"></i>${str}</span>` : `<span class="s">${str}</span>`;
+  });
+}
+let vcText = '';
+function runVc() {
+  const c = vcSettings();
+  const settings = {};
+  if (document.getElementById('vcTitleStyle').checked) settings['window.titleBarStyle'] = 'custom';
+  settings['workbench.colorCustomizations'] = c;
+  vcText = JSON.stringify(settings, null, 2);
+  vcJson.innerHTML = vcHighlightJson(vcText);
+  vcRenderPreview(c);
+  for (const [key] of VC_AREAS) {
+    const row = vcRows.querySelector(`[data-area="${key}"]`), hex = vcState[key];
+    row.querySelector('input[type=color]').value = hex;
+    const txt = row.querySelector('.vc-hex');
+    if (document.activeElement !== txt) { txt.value = hex; txt.classList.remove('err'); }
+    const fg = key === 'editor' ? c['editor.foreground'] : vcFg(hex), ratio = vcContrast(hex, fg);
+    const badge = row.querySelector('.vc-ratio');
+    badge.textContent = `${ratio.toFixed(1)}:1 ${ratio >= 7 ? 'AAA' : ratio >= 4.5 ? 'AA' : ratio >= 3 ? 'AA large' : 'low'}`;
+    badge.className = 'vc-ratio sb-badge ' + (ratio >= 4.5 ? 'ok' : ratio >= 3 ? 'warn' : 'bad');
+    badge.title = `Contrast of the ${fg === '#ffffff' ? 'white' : 'dark'} text VS Code will use on this color`;
+    row.querySelector('.vc-lock').classList.toggle('on', vcLocks.has(key));
+    row.querySelector('.vc-lock').textContent = vcLocks.has(key) ? '🔒' : '🔓';
+  }
+  document.querySelectorAll('#vcPresets .vc-preset').forEach(b => {
+    const p = VC_PRESETS[+b.dataset.i];
+    b.classList.toggle('on', p.slice(2).join() === VC_AREAS.map(([k]) => vcState[k]).join());
+  });
+}
+
+function vcHarmonyColors(base, kind) {
+  const [h, s, l] = vcHsl(base), [, so, to] = VC_HARMONY[kind];
+  return {
+    title: to === null ? vcFromHsl(h, s, l + (l > 30 ? -10 : 10)) : vcFromHsl(h + to, s, l),
+    status: so === null ? vcFromHsl(h, s, l + (l > 55 ? -18 : 18)) : vcFromHsl(h + so, s, l),
+    editor: vcMode === 'dark' ? vcFromHsl(h, Math.min(s, 22), 10) : vcFromHsl(h, Math.min(s, 35), 97)
+  };
+}
+function vcGenerate() {
+  const base = vcBase.value, kind = vcHarmonySel.value, g = vcHarmonyColors(base, kind);
+  if (!vcLocks.has('activity')) vcState.activity = base;
+  for (const k of ['title', 'status', 'editor']) if (!vcLocks.has(k)) vcState[k] = g[k];
+  vcRenderSwatches();
+  runVc();
+}
+function vcRenderSwatches() {
+  const base = vcBase.value, [h, s, l] = vcHsl(base), [, so, to] = VC_HARMONY[vcHarmonySel.value];
+  const hues = [0, so, to].filter(x => x !== null);
+  const sw = [...hues.map(o => vcFromHsl(h + o, s, l)), vcFromHsl(h, s, l + 15), vcFromHsl(h, s, l - 15)];
+  document.getElementById('vcSwatches').innerHTML = [...new Set(sw)].map(c =>
+    `<button class="vc-sw" style="background:${c};color:${vcFg(c)}" data-hex="${c}" title="Use ${c} as the base color">${c}</button>`).join('');
+}
+function vcSetBase(hex, generate = true) {
+  vcBase.value = hex; vcBaseHex.value = hex; vcBaseHex.classList.remove('err');
+  if (generate) vcGenerate(); else vcRenderSwatches();
+}
+
+// Build the four color rows
+vcRows.innerHTML = VC_AREAS.map(([key, label, setting]) => `
+  <div class="vc-row" data-area="${key}">
+    <label class="nb-label" title="${setting}">${label}</label>
+    <input type="color" class="vc-color" aria-label="${label} color">
+    <input type="text" class="nb-input vc-hex" spellcheck="false" autocomplete="off" maxlength="7" aria-label="${label} hex">
+    <button class="btn icon vc-lock" title="Lock this color so Generate keeps it"></button>
+    <span class="vc-ratio"></span>
+  </div>`).join('');
+vcRows.querySelectorAll('.vc-row').forEach(row => {
+  const key = row.dataset.area;
+  row.querySelector('input[type=color]').addEventListener('input', e => { vcState[key] = e.target.value; runVc(); });
+  row.querySelector('.vc-hex').addEventListener('input', e => {
+    const h = vcHex(e.target.value);
+    e.target.classList.toggle('err', !h);
+    if (h) { vcState[key] = h; runVc(); }
+  });
+  row.querySelector('.vc-hex').addEventListener('blur', runVc);
+  row.querySelector('.vc-lock').onclick = () => { vcLocks.has(key) ? vcLocks.delete(key) : vcLocks.add(key); runVc(); };
+});
+vcHarmonySel.innerHTML = Object.entries(VC_HARMONY).map(([k, [n]]) => `<option value="${k}">${n}</option>`).join('');
+vcBase.addEventListener('input', () => { vcBaseHex.value = vcBase.value; vcBaseHex.classList.remove('err'); vcGenerate(); });
+vcBaseHex.addEventListener('input', () => {
+  const h = vcHex(vcBaseHex.value);
+  vcBaseHex.classList.toggle('err', !h);
+  if (h) { vcBase.value = h; vcGenerate(); }
+});
+vcHarmonySel.addEventListener('change', vcGenerate);
+document.getElementById('vcGen').onclick = vcGenerate;
+document.getElementById('vcRandom').onclick = () => vcSetBase(vcFromHsl(Math.random() * 360, 50 + Math.random() * 30, 30 + Math.random() * 18));
+document.querySelectorAll('#vcMode button').forEach(b => b.onclick = () => {
+  vcMode = b.dataset.mode;
+  document.querySelectorAll('#vcMode button').forEach(x => x.classList.toggle('on', x === b));
+  vcGenerate();
+});
+document.getElementById('vcSwatches').addEventListener('click', e => { const b = e.target.closest('.vc-sw'); if (b) vcSetBase(b.dataset.hex); });
+['vcFull', 'vcTitleStyle'].forEach(id => document.getElementById(id).addEventListener('change', runVc));
+document.getElementById('vcCopy').onclick = e => copyText(vcText, e.currentTarget);
+document.getElementById('vcDownload').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([vcText + '\n'], { type: 'application/json' }));
+  a.download = 'settings.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+
+// Preset library
+document.getElementById('vcPresets').innerHTML = ['dark', 'light'].map(group => `
+  <div class="vc-preset-group"><span class="nb-label">${group === 'dark' ? 'Dark themes' : 'Light themes'}</span><div class="vc-preset-list">
+  ${VC_PRESETS.map((p, i) => p[0] !== group ? '' : `<button class="vc-preset" data-i="${i}" title="${p[1]}: activity ${p[2]}, title ${p[3]}, status ${p[4]}, editor ${p[5]}">
+    <span class="vc-mini"><i style="background:${p[3]}"></i><i style="background:${p[2]}"></i><i style="background:${p[5]}"></i><i style="background:${p[4]}"></i></span>${p[1]}</button>`).join('')}
+  </div></div>`).join('');
+document.getElementById('vcPresets').addEventListener('click', e => {
+  const b = e.target.closest('.vc-preset');
+  if (!b) return;
+  const p = VC_PRESETS[+b.dataset.i];
+  VC_AREAS.forEach(([k], i) => vcState[k] = p[2 + i]);
+  vcMode = p[0];
+  document.querySelectorAll('#vcMode button').forEach(x => x.classList.toggle('on', x.dataset.mode === vcMode));
+  vcSetBase(p[2], false);
+  runVc();
+});
+vcSetBase(vcState.activity, false);
 
 /* boot with Unix Time Converter */
 selectTool('Unix Time Converter');

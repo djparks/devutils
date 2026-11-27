@@ -707,6 +707,103 @@
         <div class="td-out" id="tdOut"></div>
       </div>
 
+      <!-- VS Code Workspace Colors Tool View -->
+      <div class="url-tool nb-tool vc-tool" id="vcTool" style="display:none">
+        <p class="nb-intro">Give each project its own VS Code colors so you can tell windows apart at a glance. Pick colors (or a base color and a harmony), check the live preview, then copy the snippet into <code>.vscode/settings.json</code>.</p>
+        <div class="vc-main">
+          <section class="dc-card vc-controls">
+            <h3 class="dc-title">Base color</h3>
+            <div class="vc-base">
+              <input type="color" class="vc-color" id="vcBase" aria-label="Base color">
+              <input type="text" class="nb-input vc-hex" id="vcBaseHex" spellcheck="false" autocomplete="off" maxlength="7" aria-label="Base color hex">
+              <button class="btn" id="vcRandom" title="Random base color">🎲 Random</button>
+            </div>
+            <div class="vc-base">
+              <div class="select" title="How the other colors are derived from the base color">
+                <select id="vcHarmony"></select>
+                <span class="chev">▲<br>▼</span>
+              </div>
+              <div class="cr-seg" id="vcMode">
+                <button data-mode="dark" class="on">Dark</button>
+                <button data-mode="light">Light</button>
+              </div>
+            </div>
+            <button class="btn unix-h2d-btn" id="vcGen">Generate colors</button>
+            <div class="vc-swatches" id="vcSwatches"></div>
+            <h3 class="dc-title">Colors</h3>
+            <div class="vc-rows" id="vcRows"></div>
+            <p class="sb-note">Foreground colors are chosen automatically for the best contrast. 🔒 keeps a color when you generate.</p>
+          </section>
+          <section class="dc-card vc-preview-card">
+            <h3 class="dc-title">Live preview</h3>
+            <div class="vc-win" id="vcWin">
+              <div class="vc-titlebar">
+                <span class="vc-lights"><i></i><i></i><i></i></span>
+                <span class="vc-menu">File&nbsp;&nbsp;Edit&nbsp;&nbsp;Selection&nbsp;&nbsp;View&nbsp;&nbsp;Go</span>
+                <span class="vc-title-text">server.js — my-project</span>
+              </div>
+              <div class="vc-body">
+                <div class="vc-activity">
+                  <span class="vc-ico on" title="Explorer"><svg viewBox="0 0 24 24"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/></svg></span>
+                  <span class="vc-ico" title="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg></span>
+                  <span class="vc-ico" title="Source Control"><svg viewBox="0 0 24 24"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 7v10M18 10c0 4-6 3-11 7"/></svg><b class="vc-badge">3</b></span>
+                  <span class="vc-ico" title="Run and Debug"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+                  <span class="vc-ico" title="Extensions"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7"/><rect x="4" y="13" width="7" height="7"/><rect x="13" y="13" width="7" height="7"/><rect x="14" y="3" width="7" height="7" transform="rotate(12 17 6)"/></svg></span>
+                  <span class="vc-spacer"></span>
+                  <span class="vc-ico" title="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg></span>
+                </div>
+                <div class="vc-side">
+                  <div class="vc-side-head">EXPLORER</div>
+                  <div class="vc-side-sec">▾ MY-PROJECT</div>
+                  <div class="vc-file">▸ .vscode</div>
+                  <div class="vc-file">▸ node_modules</div>
+                  <div class="vc-file">▾ src</div>
+                  <div class="vc-file sel vc-ind">server.js</div>
+                  <div class="vc-file vc-ind">routes.js</div>
+                  <div class="vc-file">package.json</div>
+                  <div class="vc-file">README.md</div>
+                </div>
+                <div class="vc-editor">
+                  <div class="vc-tabs"><span class="vc-tab on">server.js</span><span class="vc-tab">routes.js</span><span class="vc-tab">settings.json</span></div>
+                  <div class="vc-code">
+<div><i>1</i><span class="kw">import</span> { createServer } <span class="kw">from</span> <span class="str">'node:http'</span>;</div>
+<div><i>2</i></div>
+<div><i>3</i><span class="cm">// Start the development server</span></div>
+<div class="cur"><i>4</i><span class="kw">const</span> <span class="vr">port</span> = <span class="num">8080</span>;</div>
+<div><i>5</i><span class="fn">createServer</span>((<span class="vr">req</span>, <span class="vr">res</span>) =&gt; {</div>
+<div><i>6</i>  <span class="vr">res</span>.<span class="fn">end</span>(<span class="str">'Hello, world'</span>);</div>
+<div><i>7</i>}).<span class="fn">listen</span>(<span class="vr">port</span>);</div>
+                  </div>
+                  <div class="vc-panel"><div class="vc-panel-tabs"><span class="on">TERMINAL</span><span>PROBLEMS</span><span>OUTPUT</span></div><div class="vc-term">$ npm run dev<br>Server listening on http://localhost:8080</div></div>
+                </div>
+              </div>
+              <div class="vc-statusbar">
+                <span class="vc-remote">&gt;&lt;</span><span>⎇ main*</span><span>⟳</span><span>⊗ 0 ⚠ 2</span>
+                <span class="vc-spacer"></span>
+                <span>Ln 4, Col 18</span><span>Spaces: 2</span><span>UTF-8</span><span>JavaScript</span><span>🔔</span>
+              </div>
+            </div>
+          </section>
+        </div>
+        <section class="dc-card">
+          <h3 class="dc-title">Theme presets</h3>
+          <div class="vc-presets" id="vcPresets"></div>
+          <p class="sb-note">Approximate colors of each theme's own activity, title, status bar and editor. Pick one as a starting point, then tweak.</p>
+        </section>
+        <section class="dc-card">
+          <div class="vc-out-head">
+            <h3 class="dc-title">.vscode/settings.json</h3>
+            <span class="spacer"></span>
+            <label class="url-radio" title="Also color the side bar, tabs, panel and terminal to match the editor"><input type="checkbox" id="vcFull" checked> Side bar, tabs &amp; panel</label>
+            <label class="url-radio" title="Title bar colors only apply to VS Code's custom title bar (the native Linux title bar ignores them)"><input type="checkbox" id="vcTitleStyle"> Add window.titleBarStyle: custom</label>
+            <button class="btn" id="vcDownload">⬇ Download</button>
+            <button class="btn" id="vcCopy">📋 Copy</button>
+          </div>
+          <pre class="vc-json" id="vcJson"></pre>
+          <p class="sb-note">Merge this into the workspace's <code>.vscode/settings.json</code>. It applies on top of any theme, only in this workspace. If the file already has <code>workbench.colorCustomizations</code>, replace that block.</p>
+        </section>
+      </div>
+
       <!-- Placeholder Tool View -->
       <div class="placeholder-tool" id="otherTool" style="display:none">
         <h3 id="otherToolName">Tool</h3>
