@@ -4648,7 +4648,7 @@ document.getElementById('vcPresets').addEventListener('click', e => {
 });
 // Curated base colors: all keep white text at WCAG AA (4.5:1) or better
 const VC_BASES = [
-  ['Indigo', '#4f46e5'], ['Royal blue', '#1d4ed8'], ['Ocean', '#0369a1'], ['Teal', '#0f766e'], ['Emerald', '#047857'],
+  ['Indigo', '#4f46e5'], ['Royal blue', '#1d4ed8'], ['Ocean', '#0369a1'], ['Teal', '#0f766e'], ['Olive', '#4d7c0f'],
   ['Violet', '#7c3aed'], ['Plum', '#a21caf'], ['Crimson', '#be123c'], ['Rust', '#c2410c'], ['Slate', '#334155']
 ];
 const vcBasePresets = document.getElementById('vcBasePresets');
