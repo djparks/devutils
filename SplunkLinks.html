@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Splunk Links</title>
+<link rel="icon" type="image/png" href="application.png">
+<style>
+  /* palette copied from DevUtils.css :root */
+  :root {
+    --bg-gradient: radial-gradient(circle at 50% 0%, #1e1b4b 0%, #0c0f1d 50%, #06080f 100%);
+    --panel-bg: #121727;
+    --field-bg: #070a12;
+    --border: rgba(148, 163, 184, 0.12);
+    --border-strong: rgba(148, 163, 184, 0.22);
+    --text: #f1f5f9;
+    --text-dim: #94a3b8;
+    --text-muted: #64748b;
+    --accent: #6366f1;
+    --accent-hover: #4f46e5;
+    --btn-bg: rgba(30, 41, 59, 0.85);
+    --btn-bg-hover: rgba(51, 65, 85, 0.95);
+    --green: #10b981;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; padding: 28px;
+    background: var(--bg-gradient) fixed; color: var(--text);
+    font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; }
+  h1 { font-size: 20px; margin: 0 0 16px; font-weight: 650; }
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border-strong); margin-bottom: 16px; }
+  .tab {
+    background: none; border: 0; color: var(--text-dim); font: inherit; font-weight: 550;
+    padding: 8px 14px; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--text); border-bottom-color: var(--accent); }
+  .panel { background: var(--panel-bg); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+  .toolbar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; }
+  .toolbar label { color: var(--text-dim); font-size: 13px; display: flex; align-items: center; gap: 6px; }
+  .toolbar .spacer { flex: 1; }
+  .count { color: var(--text-muted); font-size: 12px; }
+  select, button.btn {
+    background: var(--btn-bg); color: var(--text); border: 1px solid var(--border-strong);
+    border-radius: 6px; padding: 5px 10px; font: inherit; font-size: 13px; cursor: pointer;
+  }
+  select:hover, button.btn:hover { background: var(--btn-bg-hover); }
+  select:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--text-muted); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; font-weight: 600; }
+  tr:last-child td { border-bottom: 0; }
+  tbody tr:hover td { background: rgba(148, 163, 184, 0.04); }
+  td.q { font-family: var(--mono); font-size: 12.5px; color: var(--text-dim); word-break: break-word; }
+  td.desc { color: var(--text-dim); }
+  td.act { white-space: nowrap; text-align: right; width: 1%; }
+  td.empty { text-align: center; color: var(--text-muted); padding: 24px; }
+  a { color: #a5b4fc; }
+  a.open {
+    display: inline-block; background: var(--accent); color: #fff; text-decoration: none;
+    border-radius: 6px; padding: 4px 12px; font-size: 13px; font-weight: 550;
+  }
+  a.open:hover { background: var(--accent-hover); }
+  button.copy { margin-left: 6px; padding: 4px 8px; min-width: 52px; }
+  button.copy.done { color: var(--green); }
+
+  dialog {
+    width: min(860px, 92vw); max-height: 86vh; padding: 0; color: var(--text);
+    background: var(--panel-bg); border: 1px solid var(--border-strong); border-radius: 12px;
+  }
+  dialog::backdrop { background: rgba(3, 5, 10, 0.7); }
+  .dlg-head {
+    position: sticky; top: 0; display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 16px; background: var(--panel-bg); border-bottom: 1px solid var(--border);
+  }
+  .dlg-head span { color: var(--text-muted); font-size: 12px; }
+  .dlg-body { padding: 4px 22px 20px; }
+  .md h1 { font-size: 20px; margin: 16px 0 8px; }
+  .md h2 { font-size: 16px; margin: 22px 0 6px; }
+  .md p, .md ul { margin: 8px 0; color: #cbd5e1; }
+  .md ul { padding-left: 22px; }
+  .md code { font-family: var(--mono); font-size: 12.5px; background: var(--field-bg); padding: 1px 5px; border-radius: 4px; }
+  .md pre { background: var(--field-bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px; overflow: auto; }
+  .md pre code { background: none; padding: 0; }
+  .md table { margin: 10px 0; border: 1px solid var(--border); }
+  .md th { text-transform: none; letter-spacing: 0; font-size: 13px; color: var(--text); background: rgba(148,163,184,.06); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Splunk Links</h1>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" data-tab="filter">Filter</button>
+    <button class="tab" role="tab" data-tab="predefined">Predefined Queries</button>
+  </div>
+
+  <section class="panel" id="tab-filter" hidden>
+    <div class="toolbar">
+      <label>Environment <select id="envSel"></select></label>
+      <label>Project <select id="projSel"></select></label>
+      <span class="count" id="filterCount"></span>
+      <span class="spacer"></span>
+      <button class="btn" id="helpBtn">? Help</button>
+    </div>
+    <table>
+      <thead><tr><th>Environment</th><th>Project</th><th>Query</th><th></th></tr></thead>
+      <tbody id="filterRows"></tbody>
+    </table>
+  </section>
+
+  <section class="panel" id="tab-predefined" hidden>
+    <table>
+      <thead><tr><th>Name</th><th>Description</th><th></th></tr></thead>
+      <tbody id="predefRows"></tbody>
+    </table>
+  </section>
+</div>
+
+<dialog id="helpDlg">
+  <div class="dlg-head"><span id="helpSource"></span><button class="btn" id="helpClose" aria-label="Close">✕</button></div>
+  <div class="dlg-body md" id="helpBody"></div>
+</dialog>
+
+<!-- Fallback copy of SplunkHelp.md, used when fetch() is unavailable (e.g. opened via file://).
+     KEEP IN SYNC with SplunkHelp.md. -->
+<script type="text/markdown" id="helpFallback">
+# Splunk Help
+
+A Splunk query (written in SPL, the Search Processing Language) is a pipeline. Each command is separated by a pipe (`|`), and the output of one command feeds into the next [help.splunk](https://help.splunk.com/ja-jp/splunk-cloud-platform/search/search-manual/10.8/using-the-search-app/anatomy-of-a-search).
+
+```spl
+index=web sourcetype=access_combined status>=500 earliest=-24h
+| eval is_slow=if(response_time>2, 1, 0)
+| stats count, avg(response_time) AS avg_rt BY host
+| where count > 10
+| sort -count
+| head 5
+```
+
+## Search terms (the base search)
+
+The first part, before any pipe, runs an implied `search` command that pulls events from the index. It can include: [splunk](https://www.splunk.com/en_us/blog/learn/splunk-cheat-sheet-query-spl-regex-commands.html)
+
+- **Data selectors:** `index=`, `sourcetype=`, `source=`, `host=`
+- **Keywords and phrases:** `error`, `"database error"`
+- **Field/value pairs and comparisons:** `status=404`, `code!=200`, `bytes>1000`
+- **Boolean operators:** `AND` is implied between terms. `OR` and `NOT` must be uppercase. Use parentheses to group, because `OR` is evaluated before `AND`. [tryhackme](https://tryhackme.com/room/splunkexploringspl)
+- **Wildcards:** `fail*`
+- **Time modifiers:** `earliest=-24h latest=now`
+
+The more you filter here, the faster the query runs.
+
+## Pipe and commands
+
+After each pipe, the first word is the command name. The rest of the text is handled in a way specific to that command. Common commands fall into a few groups: [help.splunk](https://help.splunk.com/ja-jp/splunk-cloud-platform/search/search-manual/10.8/using-the-search-app/anatomy-of-a-search)
+
+- **Filtering:** `search`, `where`, `dedup`, `head`/`tail`
+- **Creating or changing fields:** `eval`, `rex`, `rename`, `lookup`
+- **Transforming and stats:** `stats`, `chart`, `timechart`, `top`/`rare`, `transaction`
+- **Formatting output:** `table`, `fields`, `sort`
+
+([Exploring Splunk](https://www.splunk.com/en_us/pdfs/exploring-splunk.pdf)) [splunk](https://www.splunk.com/en_us/pdfs/exploring-splunk.pdf)
+
+## Arguments, functions, clauses
+
+- **Arguments** control how a command behaves, like `head 5` or `fields - percent`.
+- **Functions** calculate values, like `count`, `avg()`, `sum()` and `dc()` in `stats`, or `if()`, `round()` and `strftime()` in `eval`.
+- **Clauses** group or rename results, like `BY host` or `AS avg_rt`. [help.splunk](https://help.splunk.com/en/splunk-cloud-platform/search/search-manual/10.5.2605/search-overview/about-the-search-language)
+
+## Subsearches
+
+A search in square brackets, like `[search ...]`, runs first. Its results are then fed into the outer search, which is commonly done with `join`, `append`, or as a filter. [tryhackme](https://tryhackme.com/room/splunkexploringspl)
+
+## Rough SQL comparison
+
+| SQL | SPL |
+| --- | --- |
+| FROM / WHERE | base search (`index=... field=value`) |
+| SELECT | `fields` / `table` |
+| GROUP BY | `stats ... BY` |
+| HAVING | ` | where` after `stats` |
+| ORDER BY | `sort` (`-field` for descending) |
+| DISTINCT | `dedup` |
+| LIMIT | `head` |
+
+([Splunk SPL for SQL users](https://help.splunk.com/en/splunk-enterprise/search/spl-search-reference/10.6/quick-reference/splunk-spl-for-sql-users)) [help.splunk](https://help.splunk.com/en/splunk-enterprise/search/spl-search-reference/10.6/quick-reference/splunk-spl-for-sql-users)
+
+In short: filter as much as you can up front, then transform, then format.
+</script>
+
+<script>
+/* ================= configuration ================= */
+const SPLUNK_URL = 'https://splunk.example.com/en-US/app/search/search';
+const EARLIEST = '-24h', LATEST = 'now';
+
+const ENVIRONMENTS = [
+  { id: 'dev',  name: 'Dev',  index: 'app_dev'  },
+  { id: 'test', name: 'Test', index: 'app_test' },
+  { id: 'prod', name: 'Prod', index: 'app_prod' },
+];
+
+// envs: the environments the project is deployed to
+const PROJECTS = [
+  { id: 'service', name: 'Service', envs: ['dev', 'test', 'prod'] },
+  { id: 'gateway', name: 'Gateway', envs: ['dev', 'test', 'prod'] },
+  { id: 'jobs',    name: 'Jobs',    envs: ['dev', 'prod'] },
+];
+
+// Filter-tab query template. Placeholders: {index} {env} {project}
+const FILTER_QUERY = 'index={index} app={project}';
+
+// Fixed queries for the Predefined tab
+const PREDEFINED = [
+  { name: 'Prod 5xx errors', description: 'Server errors in production, counted by app',
+    query: 'index=app_prod status>=500 | stats count BY app | sort -count' },
+  { name: 'Gateway slow requests', description: 'Production gateway requests taking over 2 seconds',
+    query: 'index=app_prod app=gateway response_time>2 | table _time host uri response_time | sort -response_time' },
+  { name: 'Failed jobs', description: 'Job runs that logged an error in production',
+    query: 'index=app_prod app=jobs (error OR failed) | stats count BY job_name' },
+  { name: 'Errors by environment', description: 'Error volume over time across all environments',
+    query: '(index=app_dev OR index=app_test OR index=app_prod) log_level=ERROR | timechart span=1h count BY index' },
+];
+
+/* ================= helpers ================= */
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function splunkLink(query) {
+  const q = query.trim().startsWith('|') ? query.trim() : 'search ' + query.trim();
+  return SPLUNK_URL + '?q=' + encodeURIComponent(q) +
+    '&earliest=' + encodeURIComponent(EARLIEST) + '&latest=' + encodeURIComponent(LATEST);
+}
+
+const fillTemplate = (tpl, env, proj) =>
+  tpl.replace(/\{(index|env|project)\}/g, (_, k) => k === 'index' ? env.index : k === 'env' ? env.id : proj.id);
+
+async function copyText(text, btn) {
+  try { await navigator.clipboard.writeText(text); } catch { return; }
+  btn.textContent = '✓'; btn.classList.add('done');
+  setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('done'); }, 1000);
+}
+
+function cell(text, cls) {
+  const td = document.createElement('td');
+  if (cls) td.className = cls;
+  td.textContent = text;
+  return td;
+}
+
+function actionCell(url, query) {
+  const td = document.createElement('td');
+  td.className = 'act';
+  const a = document.createElement('a');
+  a.className = 'open'; a.href = url; a.target = '_blank'; a.rel = 'noopener';
+  a.textContent = 'Open ↗'; a.title = query;
+  const b = document.createElement('button');
+  b.className = 'btn copy'; b.textContent = 'Copy'; b.title = 'Copy link';
+  b.onclick = () => copyText(url, b);
+  td.append(a, b);
+  return td;
+}
+
+/* ================= Filter tab ================= */
+const envSel = $('envSel'), projSel = $('projSel');
+for (const [sel, list] of [[envSel, ENVIRONMENTS], [projSel, PROJECTS]]) {
+  sel.add(new Option('All', ''));
+  for (const x of list) sel.add(new Option(x.name, x.id));
+}
+
+function renderFilter() {
+  const tbody = $('filterRows');
+  tbody.replaceChildren();
+  let n = 0;
+  for (const env of ENVIRONMENTS) {
+    if (envSel.value && envSel.value !== env.id) continue;
+    for (const proj of PROJECTS) {
+      if (projSel.value && projSel.value !== proj.id) continue;
+      if (!proj.envs.includes(env.id)) continue;
+      const query = fillTemplate(FILTER_QUERY, env, proj);
+      const tr = document.createElement('tr');
+      tr.append(cell(env.name), cell(proj.name), cell(query, 'q'), actionCell(splunkLink(query), query));
+      tbody.append(tr);
+      n++;
+    }
+  }
+  if (!n) {
+    const tr = document.createElement('tr');
+    const td = cell('No links match — that project is not available in the selected environment.', 'empty');
+    td.colSpan = 4;
+    tr.append(td);
+    tbody.append(tr);
+  }
+  $('filterCount').textContent = n + (n === 1 ? ' link' : ' links');
+}
+envSel.onchange = projSel.onchange = renderFilter;
+
+/* ================= Predefined tab ================= */
+for (const p of PREDEFINED) {
+  const tr = document.createElement('tr');
+  tr.append(cell(p.name), cell(p.description, 'desc'), actionCell(splunkLink(p.query), p.query));
+  $('predefRows').append(tr);
+}
+
+/* ================= tabs ================= */
+function showTab(name) {
+  if (name !== 'predefined') name = 'filter';
+  for (const t of document.querySelectorAll('.tab')) {
+    const on = t.dataset.tab === name;
+    t.classList.toggle('active', on);
+    t.setAttribute('aria-selected', on);
+    $('tab-' + t.dataset.tab).hidden = !on;
+  }
+  if (location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
+}
+for (const t of document.querySelectorAll('.tab')) t.onclick = () => showTab(t.dataset.tab);
+window.addEventListener('hashchange', () => showTab(location.hash.slice(1)));
+
+/* ================= help (minimal markdown renderer) ================= */
+function mdInline(s) {
+  const codes = [];
+  s = s.replace(/`([^`]*)`/g, (_, c) => '\u0000' + (codes.push(c) - 1) + '\u0000');
+  s = esc(s)
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  return s.replace(/\u0000(\d+)\u0000/g, (_, i) => '<code>' + esc(codes[i]) + '</code>');
+}
+
+// Splits a table row on pipes that are outside `code` spans
+function mdRow(line) {
+  const cells = []; let cur = '', inCode = false;
+  line = line.trim().replace(/^\|/, '').replace(/\|$/, '');
+  for (const ch of line) {
+    if (ch === '`') inCode = !inCode;
+    if (ch === '|' && !inCode) { cells.push(cur.trim()); cur = ''; } else cur += ch;
+  }
+  cells.push(cur.trim());
+  return cells;
+}
+
+function mdRender(src) {
+  const lines = src.replace(/\r\n?/g, '\n').split('\n');
+  const out = [];
+  const isBlockStart = l => /^(```|#{1,6}\s|\s*[-*]\s|\|)/.test(l);
+  for (let i = 0; i < lines.length;) {
+    const l = lines[i];
+    if (!l.trim()) { i++; continue; }
+    if (l.startsWith('```')) {
+      const buf = [];
+      for (i++; i < lines.length && !lines[i].startsWith('```'); i++) buf.push(lines[i]);
+      i++;
+      out.push('<pre><code>' + esc(buf.join('\n')) + '</code></pre>');
+    } else if (/^#{1,6}\s/.test(l)) {
+      const lvl = l.match(/^#+/)[0].length;
+      out.push(`<h${lvl}>${mdInline(l.slice(lvl).trim())}</h${lvl}>`);
+      i++;
+    } else if (/^\s*[-*]\s/.test(l)) {
+      const items = [];
+      for (; i < lines.length && /^\s*[-*]\s/.test(lines[i]); i++) items.push('<li>' + mdInline(lines[i].replace(/^\s*[-*]\s+/, '')) + '</li>');
+      out.push('<ul>' + items.join('') + '</ul>');
+    } else if (l.trim().startsWith('|')) {
+      const rows = [];
+      for (; i < lines.length && lines[i].trim().startsWith('|'); i++) rows.push(mdRow(lines[i]));
+      const body = rows.filter((r, k) => !(k === 1 && r.every(c => /^:?-+:?$/.test(c))));
+      const [head, ...rest] = body;
+      out.push('<table><thead><tr>' + head.map(c => '<th>' + mdInline(c) + '</th>').join('') + '</tr></thead><tbody>' +
+        rest.map(r => '<tr>' + r.map(c => '<td>' + mdInline(c) + '</td>').join('') + '</tr>').join('') + '</tbody></table>');
+    } else {
+      const buf = [];
+      for (; i < lines.length && lines[i].trim() && !isBlockStart(lines[i]); i++) buf.push(lines[i].trim());
+      out.push('<p>' + mdInline(buf.join(' ')) + '</p>');
+    }
+  }
+  return out.join('\n');
+}
+
+let helpLoaded = false;
+async function openHelp() {
+  if (!helpLoaded) {
+    let md = null, source = 'SplunkHelp.md';
+    try {
+      const r = await fetch('SplunkHelp.md', { cache: 'no-cache' });
+      if (r.ok) md = await r.text();
+    } catch { /* file:// or offline: use the embedded copy */ }
+    if (md === null) { md = $('helpFallback').textContent; source = 'SplunkHelp.md (embedded copy)'; }
+    $('helpBody').innerHTML = mdRender(md);
+    $('helpSource').textContent = source;
+    helpLoaded = true;
+  }
+  $('helpDlg').showModal();
+}
+$('helpBtn').onclick = openHelp;
+$('helpClose').onclick = () => $('helpDlg').close();
+$('helpDlg').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+
+renderFilter();
+showTab(location.hash.slice(1));
+</script>
+</body>
+</html>
