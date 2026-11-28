@@ -1,0 +1,6 @@
+/* Additions for Bookmarks.html on top of SplunkLinks.css */
+td.title { font-weight: 550; }
+td.title a { color: var(--text); text-decoration: none; }
+td.title a:hover { color: #a5b4fc; text-decoration: underline; }
+td.url { font: 12.5px var(--mono); color: var(--text-dim); word-break: break-all; }
+mark { background: rgba(99, 102, 241, 0.35); color: var(--text); border-radius: 2px; padding: 0 1px; }

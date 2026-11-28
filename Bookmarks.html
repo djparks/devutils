@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bookmarks</title>
+<link rel="icon" type="image/png" href="Bookmark.png">
+<!-- shared look with SplunkLinks.html; Bookmarks.css only adds what this page needs -->
+<link rel="stylesheet" href="SplunkLinks.css">
+<link rel="stylesheet" href="Bookmarks.css">
+</head>
+<body>
+<div class="wrap">
+  <h1>Bookmarks</h1>
+
+  <section class="panel">
+    <div class="toolbar">
+      <input type="search" id="bmFilter" class="query-input" spellcheck="false" autocomplete="off"
+             placeholder="Filter by title or URL… (⌘/)" aria-label="Filter bookmarks">
+      <span class="count" id="bmCount"></span>
+    </div>
+    <table>
+      <thead><tr><th>Title</th><th>URL</th><th></th></tr></thead>
+      <tbody id="bmRows"></tbody>
+    </table>
+  </section>
+</div>
+
+<script>
+/* ================= bookmarks =================
+   One entry per line: { title: '…', url: '…' }
+   Order here is the order shown. */
+const BOOKMARKS = [
+  { title: 'MDN Web Docs',               url: 'https://developer.mozilla.org/' },
+  { title: 'GitHub',                     url: 'https://github.com/' },
+  { title: 'Stack Overflow',             url: 'https://stackoverflow.com/' },
+  { title: 'Splunk Search Reference',    url: 'https://docs.splunk.com/Documentation/Splunk/latest/SearchReference' },
+  { title: 'regex101',                   url: 'https://regex101.com/' },
+  { title: 'crontab.guru',               url: 'https://crontab.guru/' },
+  { title: 'JWT.io',                     url: 'https://jwt.io/' },
+  { title: 'Can I use',                  url: 'https://caniuse.com/' },
+  { title: 'Node.js Docs',               url: 'https://nodejs.org/docs/latest/api/' },
+  { title: 'Python Docs',                url: 'https://docs.python.org/3/' },
+  { title: 'Docker Hub',                 url: 'https://hub.docker.com/' },
+  { title: 'Kubernetes Documentation',   url: 'https://kubernetes.io/docs/home/' },
+  { title: 'Spring Boot Reference',      url: 'https://docs.spring.io/spring-boot/index.html' },
+  { title: 'Maven Central',              url: 'https://central.sonatype.com/' },
+];
+</script>
+<!-- filtering and rendering live in Bookmarks.js and read BOOKMARKS above -->
+<script src="Bookmarks.js"></script>
+</body>
+</html>
