@@ -805,6 +805,40 @@
         </section>
       </div>
 
+      <!-- JavaScript Formatter / Minifier Tool View -->
+      <div class="url-tool side-by-side" id="jsTool" style="display:none">
+        <section class="url-pane">
+          <div class="toolbar">
+            <span class="label">Input:</span>
+            <button class="btn" id="jsSample">Sample</button>
+            <button class="btn" id="jsClear">Clear</button>
+            <span class="spacer"></span>
+            <label class="url-radio"><input type="radio" name="jsMode" value="format" checked> Format</label>
+            <label class="url-radio"><input type="radio" name="jsMode" value="minify"> Minify</label>
+          </div>
+          <textarea class="url-area" id="jsInput" spellcheck="false" autocapitalize="off" autocorrect="off"
+                    placeholder="Paste JavaScript here"></textarea>
+        </section>
+        <section class="url-pane">
+          <div class="toolbar">
+            <span class="label">Output:</span>
+            <div class="select" id="jsIndentWrap" title="Indentation">
+              <select id="jsIndent">
+                <option value="2">2 spaces</option>
+                <option value="4">4 spaces</option>
+                <option value="tab">Tab</option>
+              </select>
+              <span class="chev">▲<br>▼</span>
+            </div>
+            <span class="spacer"></span>
+            <button class="btn" id="jsCopy">📋 Copy</button>
+            <button class="btn" id="jsUseAsInput" title="Use the output as the new input and switch Format/Minify">Use as input ⤴</button>
+          </div>
+          <div class="url-status" id="jsStatus"></div>
+          <textarea class="url-area" id="jsOutput" readonly spellcheck="false"></textarea>
+        </section>
+      </div>
+
       <!-- Placeholder Tool View -->
       <div class="placeholder-tool" id="otherTool" style="display:none">
         <h3 id="otherToolName">Tool</h3>

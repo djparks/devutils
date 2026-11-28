@@ -310,6 +310,10 @@
   .url-status.bad{color:#f87171}
   #cvTool .toolbar{gap:8px;flex-wrap:wrap}
   #cvTool .url-status:empty{display:none}
+  #jsTool .url-status{margin-top:10px}
+  #jsTool .url-status:empty{display:none}
+  #jsTool .url-area{white-space:pre;word-break:normal;tab-size:4}
+  #jsTool .url-area.wrap{white-space:pre-wrap;word-break:break-all}
 
   /* number base converter */
   .nb-tool{overflow:auto;gap:14px}

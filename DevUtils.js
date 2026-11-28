@@ -3,7 +3,7 @@ const TOOLS = [
   ['🕘','Unix Time Converter'],
   ['64','Base64 String Encode/Decode'],
   ['✳️','JWT Debugger'], ['%','URL Encode/Decode'],
-  ['⇄','YAML / JSON / Properties'], ['01','Number Base Converter'],
+  ['⇄','YAML / JSON / Properties'], ['JS','JavaScript Format / Minify'], ['01','Number Base Converter'],
   ['📅','Date Calculator'], ['#','Hash Generator'], ['🔐','Chmod Calculator'], ['ms','Milliseconds to Seconds'], ['⏰','Cron Expression'], ['🛡️','SAML Parser'], ['{}','JSON Path Highlighter'], ['≠','Text Comparator'], ['🎨','VS Code Workspace Colors']
 ];
 
@@ -47,6 +47,7 @@ function selectTool(name) {
   const jpToolEl = document.getElementById('jpTool');
   const tdToolEl = document.getElementById('tdTool');
   const vcToolEl = document.getElementById('vcTool');
+  const jsToolEl = document.getElementById('jsTool');
   const otherToolEl = document.getElementById('otherTool');
 
   unixToolEl.style.display = 'none';
@@ -64,6 +65,7 @@ function selectTool(name) {
   jpToolEl.style.display = 'none';
   tdToolEl.style.display = 'none';
   vcToolEl.style.display = 'none';
+  jsToolEl.style.display = 'none';
   otherToolEl.style.display = 'none';
 
   if (name === 'Unix Time Converter') {
@@ -110,6 +112,9 @@ function selectTool(name) {
   } else if (name === 'VS Code Workspace Colors') {
     vcToolEl.style.display = 'flex';
     runVc();
+  } else if (name === 'JavaScript Format / Minify') {
+    jsToolEl.style.display = 'flex';
+    runJs();
   } else {
     otherToolEl.style.display = 'flex';
     document.getElementById('otherToolName').textContent = name;
@@ -4659,6 +4664,410 @@ const vcMarkBase = () => vcBasePresets.querySelectorAll('.vc-bp').forEach(b => b
 vcBase.addEventListener('input', vcMarkBase);
 vcBaseHex.addEventListener('input', vcMarkBase);
 vcSetBase(VC_BASES[0][1]);
+
+/* ---------------- JavaScript Formatter / Minifier ---------------- */
+/* --- tokenizer --- */
+// Reserved words (contextual ones like get/set/of/static are left out so `obj.get(x)` and `{ of: 1 }` stay operands)
+const JS_RESERVED = new Set(('break case catch class const continue debugger default delete do else export extends ' +
+  'finally for function if import in instanceof new return super switch this throw try typeof var void while with yield let await').split(' '));
+const JS_PUNCTS = ['>>>=', '...', '===', '!==', '**=', '<<=', '>>=', '>>>', '&&=', '||=', '??=', '=>', '==', '!=', '<=', '>=',
+  '&&', '||', '??', '?.', '++', '--', '+=', '-=', '*=', '/=', '%=', '&=', '|=', '^=', '<<', '>>', '**',
+  '{', '}', '(', ')', '[', ']', ';', ',', '<', '>', '+', '-', '*', '/', '%', '&', '|', '^', '!', '~', '?', ':', '=', '.', '@'];
+const JS_ID_RE = /#?(?:[\p{ID_Start}$_]|\\u[0-9a-fA-F]{4}|\\u\{[0-9a-fA-F]+\})(?:[\p{ID_Continue}$\u200c\u200d]|\\u[0-9a-fA-F]{4}|\\u\{[0-9a-fA-F]+\})*/uy;
+const JS_NUM_RE = /(?:0[xX][\da-fA-F_]+|0[oO][0-7_]+|0[bB][01_]+|(?:\d[\d_]*(?:\.[\d_]*)?|\.\d[\d_]*)(?:[eE][+-]?\d[\d_]*)?)n?/y;
+const JS_LT = /[\n\r\u2028\u2029]/;
+const jsIsComment = t => t.type === 'line' || t.type === 'block';
+const jsIsKw = t => t.type === 'id' && !t.prop && JS_RESERVED.has(t.v) && t.v !== 'this' && t.v !== 'super';
+// true when the token can end an operand (so a following `/` is division, `(` is a call, `++` is postfix)
+const jsOperandEnd = t => !!t.postfix || (t.type === 'id' ? !jsIsKw(t)
+  : t.type === 'punc' ? t.v === ')' || t.v === ']' || t.v === '}' : t.type !== 'tplHead' && t.type !== 'tplMid');
+
+// Splits source into tokens: {type: id|num|str|re|punc|tpl|tplHead|tplMid|tplTail|line|block, v, nl, brk}.
+// nl = line breaks in the whitespace just before the token; brk = a line break (including one inside a
+// block comment) since the previous non-comment token. Templates are split at ${ } so their expressions are tokens too.
+function jsLex(src) {
+  const toks = [], braces = [];
+  const n = src.length;
+  let i = 0, nl = 0, brk = false, last = null;
+  const lineAt = p => src.slice(0, p).split(/\r\n|[\n\r\u2028\u2029]/).length;
+  const fail = (msg, p) => { throw new Error(msg + ' on line ' + lineAt(p)); };
+  const push = (type, v, extra) => {
+    const t = { type, v, nl, brk, ...extra };
+    toks.push(t);
+    nl = 0;
+    if (!jsIsComment(t)) { last = t; brk = false; }
+  };
+  const regexOK = () => !last || (last.type === 'id' ? jsIsKw(last)
+    : last.type === 'punc' ? ![')', ']', '}', '++', '--'].includes(last.v) : last.type === 'tplHead' || last.type === 'tplMid');
+  const scanTpl = start => {
+    for (let j = start; j < n; j++) {
+      if (src[j] === '\\') j++;
+      else if (src[j] === '`') return [j + 1, false];
+      else if (src[j] === '$' && src[j + 1] === '{') return [j + 2, true];
+    }
+    fail('Unterminated template literal', start);
+  };
+
+  if (src.startsWith('#!')) { const e = src.search(JS_LT); i = e < 0 ? n : e; push('line', src.slice(0, i)); }
+  while (i < n) {
+    const c = src[i];
+    if (c === '\r' && src[i + 1] === '\n') { i++; continue; }
+    if (JS_LT.test(c)) { nl++; brk = true; i++; continue; }
+    if (/[\s\ufeff]/.test(c)) { i++; continue; }
+
+    if (c === '/' && src[i + 1] === '/') {
+      let e = i + 2;
+      while (e < n && !JS_LT.test(src[e])) e++;
+      push('line', src.slice(i, e)); i = e; continue;
+    }
+    if (c === '/' && src[i + 1] === '*') {
+      const e = src.indexOf('*/', i + 2);
+      if (e < 0) fail('Unterminated comment', i);
+      const v = src.slice(i, e + 2);
+      push('block', v); i = e + 2;
+      if (JS_LT.test(v)) brk = true;
+      continue;
+    }
+    if (c === '"' || c === "'") {
+      let j = i + 1;
+      for (; j < n && src[j] !== c; j++) {
+        if (src[j] === '\\') { j++; if (src[j] === '\r' && src[j + 1] === '\n') j++; }
+        else if (src[j] === '\n' || src[j] === '\r') fail('Unterminated string', i);
+      }
+      if (j >= n) fail('Unterminated string', i);
+      push('str', src.slice(i, j + 1)); i = j + 1; continue;
+    }
+    if (c === '`' || (c === '}' && braces[braces.length - 1] === 't')) {
+      if (c === '}') braces.pop();
+      const [e, open] = scanTpl(i + 1);
+      push(c === '`' ? (open ? 'tplHead' : 'tpl') : (open ? 'tplMid' : 'tplTail'), src.slice(i, e));
+      if (open) braces.push('t');
+      i = e; continue;
+    }
+    if (/\d/.test(c) || (c === '.' && /\d/.test(src[i + 1] || ''))) {
+      JS_NUM_RE.lastIndex = i;
+      const m = JS_NUM_RE.exec(src);
+      push('num', m[0]); i += m[0].length; continue;
+    }
+    JS_ID_RE.lastIndex = i;
+    const id = JS_ID_RE.exec(src);
+    if (id) {
+      const prop = !!last && last.type === 'punc' && (last.v === '.' || last.v === '?.');
+      push('id', id[0], { prop }); i += id[0].length; continue;
+    }
+    if (c === '/' && regexOK()) {
+      let j = i + 1, cls = false;
+      for (; j < n; j++) {
+        const d = src[j];
+        if (JS_LT.test(d)) fail('Unterminated regular expression', i);
+        if (d === '\\') j++;
+        else if (d === '[') cls = true;
+        else if (d === ']') cls = false;
+        else if (d === '/' && !cls) break;
+      }
+      if (j >= n) fail('Unterminated regular expression', i);
+      for (j++; j < n && /[\p{ID_Continue}$]/u.test(src[j]); j++);
+      push('re', src.slice(i, j)); i = j; continue;
+    }
+    let p = JS_PUNCTS.find(q => src.startsWith(q, i));
+    if (p === '?.' && /\d/.test(src[i + 2] || '')) p = '?';   // `a?.5:b` is a ternary
+    if (!p) fail('Unexpected character "' + c + '"', i);
+    if (p === '{') braces.push('b');
+    else if (p === '}') braces.pop();
+    push('punc', p); i += p.length;
+  }
+  if (braces.includes('t')) fail('Unterminated template literal', n);
+  return toks;
+}
+
+/* --- line breaks that matter (automatic semicolon insertion) --- */
+const JS_RESTRICTED = new Set(['return', 'throw', 'break', 'continue', 'yield', 'async']);
+const JS_NEXT_SAFE = new Set([')', ']', '}', ',', ';', '.', '?.', '?', ':', '=', '==', '===', '!=', '!==', '<', '>', '<=', '>=',
+  '+', '-', '*', '/', '%', '**', '&', '|', '^', '&&', '||', '??', '+=', '-=', '*=', '/=', '%=', '**=', '<<=', '>>=', '>>>=',
+  '&=', '|=', '^=', '&&=', '||=', '??=', '<<', '>>', '>>>', '(', '[']);
+
+// Whether the line break between p and t can be removed without changing meaning. Conservative:
+// keeps it after `)`/`]`/`}`/`++`/`--`/operands unless the next token clearly continues the expression.
+function jsJoinable(p, t) {
+  if (!p || p.type === 'tplHead' || p.type === 'tplMid') return true;
+  if (p.type === 'punc' && ![')', ']', '}', '++', '--'].includes(p.v)) return true;
+  if (p.type === 'id' && !p.prop && JS_RESTRICTED.has(p.v)) return false;
+  if (t.type === 'punc') return JS_NEXT_SAFE.has(t.v);
+  if (t.type === 'id' && ['else', 'catch', 'finally', 'in', 'instanceof'].includes(t.v)) return true;   // can't start a statement
+  return t.type !== 'id' && t.type !== 'num' && t.type !== 'str' && t.type !== 're';
+}
+
+/* --- minify --- */
+const JS_WORD_END = /[\p{ID_Continue}$\u200c\u200d\\]$/u, JS_WORD_START = /^[\p{ID_Continue}$\\]/u;
+// Whether a and b would lex differently if written with nothing between them
+function jsNeedSpace(a, b) {
+  const x = a.v, y = b.v, l = x[x.length - 1], f = y[0];
+  if ((JS_WORD_END.test(x) || a.type === 're') && JS_WORD_START.test(y)) return true;
+  if (a.type === 'num' && /^\d[\d_]*$/.test(x) && f === '.') return true;   // `1 .toString()`
+  if ((l === '+' || l === '-') && f === l) return true;                     // `a + +b`, `a - --b`
+  if (l === '/' && (f === '/' || f === '*')) return true;                   // would start a comment
+  return (l === '<' && f === '!') || (x.endsWith('--') && f === '>');       // HTML-like comments
+}
+
+// Removes comments (except /*! license */ ones) and whitespace; keeps a line break wherever dropping it could
+// change how automatic semicolon insertion reads the code.
+function jsMinify(toks) {
+  let out = '', prev = null;
+  for (const t of toks) {
+    if (jsIsComment(t)) {
+      if (t.type === 'block' && t.v.startsWith('/*!')) out += (out && !out.endsWith('\n') ? '\n' : '') + t.v + '\n';
+      continue;
+    }
+    if (prev && !out.endsWith('\n')) {
+      if (t.brk && !jsJoinable(prev, t)) out += '\n';
+      else if (jsNeedSpace(prev, t)) out += ' ';
+    }
+    out += t.v;
+    prev = t;
+  }
+  return out;
+}
+
+/* --- format --- */
+function jsSpaceBefore(P, t) {
+  const v = t.v, pv = P.v;
+  if (t.type === 'tplMid' || t.type === 'tplTail' || P.type === 'tplHead' || P.type === 'tplMid') return false;
+  if (t.type === 'punc' && [')', ']', ',', ';', '.', '?.', ':'].includes(v)) return false;
+  if (P.type === 'punc' && ['(', '[', '.', '?.', '...', '!', '~', '@'].includes(pv)) return false;
+  if (P.unary || t.postfix) return false;
+  if (t.type === 'punc' && (v === '(' || v === '[')) return jsIsKw(P) ? !(v === '(' && pv === 'import') : !jsOperandEnd(P);
+  if ((t.type === 'tpl' || t.type === 'tplHead') && P.type === 'id' && !jsIsKw(P)) return false;   // tagged template
+  return true;
+}
+
+// Object literal (`= {`, `({`, `a: {`, `return {`) or block (`) {`, `=> {`, `else {`, statement start)
+function jsBraceKind(P) {
+  if (!P) return 'block';
+  if (P.type === 'id') return !P.prop && ['return', 'yield', 'await', 'typeof', 'case', 'import', 'export', 'in', 'of', 'throw', 'new', 'void', 'delete'].includes(P.v) ? 'obj' : 'block';
+  if (P.type === 'punc') return [')', ']', '}', ';', '{', '=>'].includes(P.v) ? 'block' : 'obj';
+  return 'obj';
+}
+
+function jsFormat(toks, unit) {
+  // mark unary +/- and prefix/postfix ++/--
+  let p = null;
+  for (const t of toks) {
+    if (jsIsComment(t)) continue;
+    if (t.type === 'punc' && ['+', '-', '++', '--'].includes(t.v)) {
+      if (p && jsOperandEnd(p) && !(t.v.length === 2 && t.brk)) { if (t.v.length === 2) t.postfix = true; }
+      else t.unary = true;
+    }
+    p = t;
+  }
+  // matching bracket indexes
+  const match = [], stack = [];
+  toks.forEach((t, j) => {
+    if (t.type !== 'punc') return;
+    if (t.v === '{' || t.v === '(' || t.v === '[') stack.push(j);
+    else if (t.v === '}' || t.v === ')' || t.v === ']') { const o = stack.pop(); if (o !== undefined) match[o] = j; }
+  });
+  const nextSig = j => { for (let q = j + 1; q < toks.length; q++) if (!jsIsComment(toks[q])) return q; return -1; };
+
+  let out = '', depth = 0, lineStart = true, P = null, prevTok = null, lastParenKw = null, caseLabel = false, caseColon = false;
+  const ctx = [];
+  const top = () => ctx[ctx.length - 1] || {};
+  const inTpl = () => ctx.some(c => c.kind === 'tpl');
+  const newline = () => { if (!lineStart && out) { out += '\n'; lineStart = true; } };
+  const emit = (text, space, t) => {
+    if (lineStart) {
+      if (t && t.nl > 1 && out && !out.endsWith('\n\n') && !out.endsWith('{\n') && !(t.type === 'punc' && '})]'.includes(t.v))) out += '\n';
+      const dedent = top().isSwitch && t && t.type === 'id' && (t.v === 'case' || t.v === 'default') ? 1 : 0;
+      out += unit.repeat(Math.max(0, depth - dedent)) + text;
+      lineStart = false;
+    } else out += (space || (P && t && !jsIsComment(t) && jsNeedSpace(P, t)) ? ' ' : '') + text;
+  };
+
+  toks.forEach((t, k) => {
+    const inline = inTpl();
+    if (jsIsComment(t)) {
+      if (t.nl > 0 && !inline) newline();
+      emit(t.v, true, t);
+      if (t.type === 'line') { out += '\n'; lineStart = true; }
+      prevTok = t;
+      return;
+    }
+    // keep source line breaks that end a statement without a semicolon, or that followed a comment
+    if (!inline && ((P && t.brk && !jsJoinable(P, t)) || (prevTok && jsIsComment(prevTok) && t.nl > 0))) newline();
+    const space = !P || jsIsComment(prevTok) || jsSpaceBefore(P, t);
+    const v = t.type === 'punc' ? t.v : null;
+    const afterCase = caseColon;
+    caseColon = false;
+
+    if (v === '{') {
+      let kind = afterCase ? 'block' : jsBraceKind(P);   // `case 1: {` opens a block
+      const m = match[k], first = nextSig(k);
+      if (m !== undefined && first === m) kind = 'inline';                 // {}
+      else if (inline) kind = 'inline';
+      else if (kind === 'obj' && m !== undefined && toks[k + 1].nl === 0) {
+        let len = 0, short = true;
+        for (let j = k + 1; j < m && short; j++) {
+          const u = toks[j];
+          if (jsIsComment(u) || u.v === '{' || u.type === 'tplHead') short = false;
+          len += u.v.length + 1;
+        }
+        if (short && len <= 60) kind = 'inline';
+      }
+      const isSwitch = !!P && P.v === ')' && lastParenKw === 'switch';
+      emit('{', space, t);
+      // a `case x: {` block keeps the case's statement indent; its `}` lines up with `case`
+      const caseBlock = afterCase && kind === 'block';
+      ctx.push({ kind, isSwitch, caseBlock, isDo: !!P && P.v === 'do' && !P.prop, tern: 0 });
+      if (kind !== 'inline') { depth += isSwitch ? 2 : caseBlock ? 0 : 1; newline(); }
+    } else if (v === '}') {
+      const c = ctx.pop() || { kind: 'block' };
+      if (c.kind === 'inline') emit('}', P.v !== '{', t);
+      else {
+        depth = Math.max(0, depth - (c.isSwitch ? 2 : c.caseBlock ? 0 : 1));
+        newline();
+        if (c.caseBlock) depth--;
+        emit('}', false, t);
+        if (c.caseBlock) depth++;
+        const N = toks[nextSig(k)];
+        if (N && c.kind === 'block' && !inTpl() && N.type !== 'punc' && N.type !== 'tplMid' && N.type !== 'tplTail' &&
+            !(N.type === 'id' && (['else', 'catch', 'finally'].includes(N.v) || (N.v === 'while' && c.isDo)))) newline();
+      }
+    } else if (v === '(' || v === '[') {
+      emit(v, space, t);
+      ctx.push({ kind: v === '(' ? 'paren' : 'bracket', kw: P && jsIsKw(P) ? P.v : null, tern: 0 });
+    } else if (v === ')' || v === ']') {
+      const c = ctx.pop() || {};
+      lastParenKw = c.kw || null;
+      emit(v, false, t);
+    } else if (t.type === 'tplHead') {
+      emit(t.v, space, t);
+      ctx.push({ kind: 'tpl', tern: 0 });
+    } else if (t.type === 'tplTail') {
+      ctx.pop();
+      emit(t.v, false, t);
+    } else if (v === ';') {
+      emit(';', false, t);
+      if (!(top().kind === 'paren' && top().kw === 'for') && !inline) newline();
+    } else if (v === ',') {
+      emit(',', false, t);
+      if (top().kind === 'obj') newline();
+    } else if (v === '?') {
+      top().tern = (top().tern || 0) + 1;
+      emit('?', true, t);
+    } else if (v === ':') {
+      if (top().tern > 0) { top().tern--; emit(':', true, t); }
+      else {
+        emit(':', false, t);
+        if (caseLabel) {
+          caseLabel = false; caseColon = true;
+          const N = toks[nextSig(k)];
+          if (!inline && !(N && N.type === 'punc' && N.v === '{')) newline();   // `case 2: {` stays on one line
+        }
+      }
+    } else {
+      emit(t.v, space, t);
+      if (t.type === 'id' && !t.prop && (t.v === 'case' || t.v === 'default') && top().isSwitch) caseLabel = true;
+    }
+    P = t;
+    prevTok = t;
+  });
+  return out.replace(/[ \t]+$/gm, '').trimEnd();
+}
+
+// Same tokens (ignoring comments) in both texts, so formatting/minifying cannot have merged or split anything
+function jsSameTokens(srcToks, out) {
+  const sig = ts => ts.filter(t => !jsIsComment(t)).map(t => t.type + '\u0000' + t.v);
+  const a = sig(srcToks), b = sig(jsLex(out));
+  return a.length === b.length && a.every((x, k) => x === b[k]);
+}
+
+/* --- UI --- */
+const jsInput = document.getElementById('jsInput');
+const jsOutput = document.getElementById('jsOutput');
+const jsStatus = document.getElementById('jsStatus');
+const jsIndentSel = document.getElementById('jsIndent');
+const jsMode = () => document.querySelector('input[name="jsMode"]:checked').value;
+
+const JS_SAMPLE = `/**
+ * Small sample: classes, templates, regex, switch and ASI-style lines without semicolons.
+ */
+const API = 'https://api.example.com'
+const EMAIL_RE = /^[^@\\s]+@[^@\\s]+\\.[a-z]{2,}$/i
+
+class UserService {
+  #cache = new Map()
+
+  constructor(fetchFn = fetch) { this.fetch = fetchFn }
+
+  async get(id) {
+    if (this.#cache.has(id)) return this.#cache.get(id)
+    const res = await this.fetch(\`\${API}/users/\${encodeURIComponent(id)}\`)
+    if (!res.ok) throw new Error(\`HTTP \${res.status} for user \${id}\`)
+    const user = await res.json()
+    this.#cache.set(id, user)
+    return user
+  }
+}
+
+function describe(user) {
+  switch (user.role) {
+    case 'admin': return 'Administrator'
+    case 'dev': { const langs = user.langs?.join(', ') ?? 'none'; return \`Developer (\${langs})\` }
+    default: return EMAIL_RE.test(user.email) ? user.email : 'Unknown'
+  }
+}
+
+const total = [1, 2, 3].map(n => n * 2).reduce((a, b) => a + b, 0) // 12
+export { UserService, describe, total }
+`;
+
+function runJs() {
+  const minify = jsMode() === 'minify';
+  document.getElementById('jsIndentWrap').style.display = minify ? 'none' : '';
+  jsOutput.classList.toggle('wrap', minify);
+  jsInput.classList.remove('err');
+  jsStatus.className = 'url-status';
+  jsStatus.textContent = '';
+  const src = jsInput.value;
+  if (!src.trim()) { jsOutput.value = ''; return; }
+
+  let toks;
+  try {
+    toks = jsLex(src);
+  } catch (e) {
+    jsOutput.value = '';
+    jsInput.classList.add('err');
+    jsStatus.className = 'url-status bad';
+    jsStatus.textContent = 'Can\'t read the JavaScript: ' + e.message;
+    return;
+  }
+  const unit = jsIndentSel.value === 'tab' ? '\t' : ' '.repeat(+jsIndentSel.value);
+  const out = minify ? jsMinify(toks) : jsFormat(toks, unit);
+  jsOutput.value = out;
+
+  const bytes = s => new TextEncoder().encode(s).length;
+  const a = bytes(src), b = bytes(out), pct = Math.round((b / a - 1) * 100);
+  jsStatus.textContent = (minify ? 'Minified' : 'Formatted') + ` · ${a.toLocaleString()} → ${b.toLocaleString()} bytes` +
+    (minify ? ` (${pct > 0 ? '+' : pct < 0 ? '−' : ''}${Math.abs(pct)}%) · comments removed except /*! … */` : ` · ${out.split('\n').length.toLocaleString()} lines`);
+  let same = false;
+  try { same = jsSameTokens(toks, out); } catch { /* re-lex failed: treat as a mismatch */ }
+  if (!same) {
+    jsStatus.className = 'url-status bad';
+    jsStatus.textContent += ' · ⚠ the output\'s tokens differ from the input, so check the result';
+  }
+}
+
+jsInput.addEventListener('input', runJs);
+jsIndentSel.addEventListener('change', runJs);
+for (const r of document.querySelectorAll('input[name="jsMode"]')) r.addEventListener('change', runJs);
+document.getElementById('jsSample').onclick = () => { jsInput.value = JS_SAMPLE; runJs(); };
+document.getElementById('jsClear').onclick = () => { jsInput.value = ''; runJs(); jsInput.focus(); };
+document.getElementById('jsCopy').onclick = e => copyText(jsOutput.value, e.currentTarget);
+document.getElementById('jsUseAsInput').onclick = () => {
+  if (!jsOutput.value) return;
+  jsInput.value = jsOutput.value;
+  document.querySelector('input[name="jsMode"]:not(:checked)').checked = true;
+  runJs();
+};
 
 /* boot with Unix Time Converter */
 selectTool('Unix Time Converter');
