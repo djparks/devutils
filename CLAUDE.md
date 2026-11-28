@@ -32,6 +32,7 @@ The file is split into sections by `/* ---------------- Tool Name --------------
 ## Adding a new tool
 
 You have to change all three files:
+
 1. Add `[icon, 'Name']` to `TOOLS`.
 2. Add a `<div class="url-tool …" id="xxTool" style="display:none">` view in `DevUtils.html`, reusing the existing layout classes (`toolbar`, `url-pane`, `side-by-side`, `nb-tool`, `dc-card`).
 3. In `selectTool`, look up the element, add it to the hide list, and add an `else if` branch that shows it and calls `runXx()`.
