@@ -50,13 +50,14 @@ for (const [sel, list] of [[envSel, ENVIRONMENTS], [projSel, PROJECTS]]) {
 function renderFilter() {
   const tbody = $('filterRows');
   tbody.replaceChildren();
+  const extra = $('extraQuery').value.trim();   // appended to every generated query
   let n = 0;
   for (const env of ENVIRONMENTS) {
     if (envSel.value && envSel.value !== env.id) continue;
     for (const proj of PROJECTS) {
       if (projSel.value && projSel.value !== proj.id) continue;
       if (!proj.envs.includes(env.id)) continue;
-      const query = fillTemplate(FILTER_QUERY, env, proj);
+      const query = [fillTemplate(FILTER_QUERY, env, proj), extra].filter(Boolean).join(' ');
       const tr = document.createElement('tr');
       tr.append(cell(env.name), cell(proj.name), cell(query, 'q'), actionCell(splunkLink(query), query));
       tbody.append(tr);
@@ -73,6 +74,54 @@ function renderFilter() {
   $('filterCount').textContent = n + (n === 1 ? ' link' : ' links');
 }
 envSel.onchange = projSel.onchange = renderFilter;
+$('extraQuery').addEventListener('input', renderFilter);
+
+/* ----- "…" saved-queries menu ----- */
+const savedBtn = $('savedBtn'), savedMenu = $('savedMenu');
+
+function toggleSaved(open = savedMenu.hidden) {
+  savedMenu.hidden = !open;
+  savedBtn.setAttribute('aria-expanded', open);
+  if (open) savedMenu.querySelector('button')?.focus();
+}
+
+for (const s of SAVED_QUERIES) {
+  const b = document.createElement('button');
+  b.className = 'saved-item';
+  b.setAttribute('role', 'menuitem');
+  const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = s.name;
+  const q = document.createElement('span'); q.className = 'q'; q.textContent = s.query;
+  b.append(nm, q);
+  b.onclick = () => {
+    $('extraQuery').value = s.query;
+    toggleSaved(false);
+    renderFilter();
+    $('extraQuery').focus();
+  };
+  savedMenu.append(b);
+}
+if (!SAVED_QUERIES.length) {
+  const d = document.createElement('div');
+  d.className = 'saved-empty'; d.textContent = 'No saved queries';
+  savedMenu.append(d);
+}
+
+savedBtn.onclick = () => toggleSaved();
+document.addEventListener('click', e => {
+  if (!savedMenu.hidden && !e.target.closest('.saved-wrap')) toggleSaved(false);
+});
+savedMenu.addEventListener('keydown', e => {
+  const items = [...savedMenu.querySelectorAll('.saved-item')];
+  const i = items.indexOf(document.activeElement);
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    const next = e.key === 'ArrowDown' ? i + 1 : i - 1;
+    items[(next + items.length) % items.length]?.focus();
+  } else if (e.key === 'Escape' || e.key === 'Tab') {
+    toggleSaved(false);
+    if (e.key === 'Escape') savedBtn.focus();
+  }
+});
 
 /* ================= Predefined tab ================= */
 for (const p of PREDEFINED) {

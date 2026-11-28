@@ -21,7 +21,13 @@
       <label>Environment <select id="envSel"></select></label>
       <label>Project <select id="projSel"></select></label>
       <span class="count" id="filterCount"></span>
-      <span class="spacer"></span>
+      <input type="text" id="extraQuery" class="query-input" spellcheck="false" autocomplete="off"
+             placeholder="Add to query, e.g.  error | stats count BY host" aria-label="Additional Splunk query">
+      <div class="saved-wrap">
+        <button class="btn" id="savedBtn" title="Saved queries" aria-label="Saved queries"
+                aria-haspopup="menu" aria-expanded="false">…</button>
+        <div class="saved-menu" id="savedMenu" role="menu" hidden></div>
+      </div>
       <button class="btn" id="helpBtn">? Help</button>
     </div>
     <table>
@@ -130,6 +136,16 @@ const PROJECTS = [
 
 // Filter-tab query template. Placeholders: {index} {env} {project}
 const FILTER_QUERY = 'index={index} app={project}';
+
+// Choices for the "…" button beside the Filter tab's query box; picking one fills the box
+const SAVED_QUERIES = [
+  { name: 'Errors',           query: 'log_level=ERROR' },
+  { name: 'Errors by host',   query: 'log_level=ERROR | stats count BY host | sort -count' },
+  { name: 'HTTP 5xx',         query: 'status>=500 | stats count BY status, uri' },
+  { name: 'Slow requests',    query: 'response_time>2 | table _time host uri response_time | sort -response_time' },
+  { name: 'Hourly volume',    query: '| timechart span=1h count' },
+  { name: 'Exceptions',       query: '"Exception" | rex "(?<exception>\\w+Exception)" | top exception' },
+];
 
 // Fixed queries for the Predefined tab
 const PREDEFINED = [

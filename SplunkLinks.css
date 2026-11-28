@@ -33,7 +33,30 @@ h1 { font-size: 20px; margin: 0 0 16px; font-weight: 650; }
 .panel { background: var(--panel-bg); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
 .toolbar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; }
 .toolbar label { color: var(--text-dim); font-size: 13px; display: flex; align-items: center; gap: 6px; }
-.toolbar .spacer { flex: 1; }
+.toolbar .query-input {
+  flex: 1; min-width: 220px; padding: 6px 10px; border-radius: 6px;
+  background: var(--field-bg); color: var(--text); border: 1px solid var(--border-strong);
+  font: 13px var(--mono);
+}
+.toolbar .query-input::placeholder { color: var(--text-muted); }
+.toolbar .query-input:focus { outline: none; border-color: var(--accent); }
+
+/* "…" saved-queries menu */
+.saved-wrap { position: relative; }
+.saved-menu {
+  position: absolute; right: 0; top: calc(100% + 4px); z-index: 10;
+  width: min(480px, 80vw); max-height: 340px; overflow: auto; padding: 4px;
+  background: var(--panel-bg); border: 1px solid var(--border-strong); border-radius: 8px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+.saved-item {
+  display: block; width: 100%; text-align: left; cursor: pointer;
+  background: none; border: 0; border-radius: 6px; padding: 7px 10px; color: var(--text); font: inherit;
+}
+.saved-item:hover, .saved-item:focus-visible { background: var(--btn-bg-hover); outline: none; }
+.saved-item .nm { display: block; font-size: 13px; font-weight: 550; }
+.saved-item .q { display: block; font: 12px var(--mono); color: var(--text-dim); word-break: break-word; }
+.saved-empty { padding: 8px 10px; color: var(--text-muted); font-size: 13px; }
 .count { color: var(--text-muted); font-size: 12px; }
 select, button.btn {
   background: var(--btn-bg); color: var(--text); border: 1px solid var(--border-strong);
