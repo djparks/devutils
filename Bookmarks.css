@@ -1,6 +1,67 @@
-/* Additions for Bookmarks.html on top of SplunkLinks.css */
+/* Styles for Bookmarks.html (palette from DevUtils.css :root, same look as SplunkLinks.css) */
+:root {
+  --bg-gradient: radial-gradient(circle at 50% 0%, #1e1b4b 0%, #0c0f1d 50%, #06080f 100%);
+  --panel-bg: #121727;
+  --field-bg: #070a12;
+  --border: rgba(148, 163, 184, 0.12);
+  --border-strong: rgba(148, 163, 184, 0.22);
+  --text: #f1f5f9;
+  --text-dim: #94a3b8;
+  --text-muted: #64748b;
+  --accent: #6366f1;
+  --accent-hover: #4f46e5;
+  --btn-bg: rgba(30, 41, 59, 0.85);
+  --btn-bg-hover: rgba(51, 65, 85, 0.95);
+  --green: #10b981;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; min-height: 100vh; padding: 28px;
+  background: var(--bg-gradient) fixed; color: var(--text);
+  font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+.wrap { max-width: 1100px; margin: 0 auto; }
+h1 { font-size: 20px; margin: 0 0 16px; font-weight: 650; }
+.panel { background: var(--panel-bg); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+
+/* filter bar */
+.toolbar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; }
+.toolbar .query-input {
+  flex: 1; min-width: 220px; padding: 6px 10px; border-radius: 6px;
+  background: var(--field-bg); color: var(--text); border: 1px solid var(--border-strong);
+  font: 13px var(--mono);
+}
+.toolbar .query-input::placeholder { color: var(--text-muted); }
+.toolbar .query-input:focus { outline: none; border-color: var(--accent); }
+.count { color: var(--text-muted); font-size: 12px; }
+
+/* list */
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { color: var(--text-muted); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; font-weight: 600; }
+tr:last-child td { border-bottom: 0; }
+tbody tr:hover td { background: rgba(148, 163, 184, 0.04); }
 td.title { font-weight: 550; }
 td.title a { color: var(--text); text-decoration: none; }
 td.title a:hover { color: #a5b4fc; text-decoration: underline; }
 td.url { font: 12.5px var(--mono); color: var(--text-dim); word-break: break-all; }
+td.act { white-space: nowrap; text-align: right; width: 1%; }
+td.empty { text-align: center; color: var(--text-muted); padding: 24px; }
 mark { background: rgba(99, 102, 241, 0.35); color: var(--text); border-radius: 2px; padding: 0 1px; }
+
+/* Open / Copy buttons */
+a { color: #a5b4fc; }
+a.open {
+  display: inline-block; background: var(--accent); color: #fff; text-decoration: none;
+  border-radius: 6px; padding: 4px 12px; font-size: 13px; font-weight: 550;
+}
+a.open:hover { background: var(--accent-hover); }
+button.btn {
+  background: var(--btn-bg); color: var(--text); border: 1px solid var(--border-strong);
+  border-radius: 6px; padding: 5px 10px; font: inherit; font-size: 13px; cursor: pointer;
+}
+button.btn:hover { background: var(--btn-bg-hover); }
+button.copy { margin-left: 6px; padding: 4px 8px; min-width: 52px; }
+button.copy.done { color: var(--green); }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }

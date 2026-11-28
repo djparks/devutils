@@ -16,7 +16,7 @@ It is plain HTML, CSS and JavaScript with **no build step, no package manager, n
 - `application.png`: the favicon (Flaticon attribution is in the footer).
 - `SplunkLinks.html` / `.css` / `.js`: a separate standalone page, not part of the DevUtils sidebar. It lists Splunk search links by environment and project, plus predefined queries.
   - **Configuration stays inline in the HTML:** the `<script>` defines the constants `SPLUNK_URL`, `EARLIEST`/`LATEST`, `ENVIRONMENTS`, `PROJECTS` (each with an `envs` list of where it's available), `FILTER_QUERY` and `PREDEFINED`. It must load before `SplunkLinks.js`, which reads those constants as globals.
-  - `Bookmarks.html` / `.js` follow the same pattern. The `BOOKMARKS` array (`{ title, url }`) is inline in the HTML and the logic is in `Bookmarks.js`. It loads `SplunkLinks.css` for the shared look plus a small `Bookmarks.css`, so changes to `SplunkLinks.css` affect both pages.
+  - `Bookmarks.html` / `.js` follow the same pattern. The `BOOKMARKS` array (`{ title, url }`) is inline in the HTML and the logic is in `Bookmarks.js`. `Bookmarks.css` is self-contained: it repeats the shared palette and base styles from `SplunkLinks.css`, so a look change meant for both pages has to be made in both files.
   - **The help text is also in the HTML,** as markdown in `<script type="text/markdown" id="helpMarkdown">`. There is no separate .md file. `mdRender` in `SplunkLinks.js` supports only what that text uses: headings, paragraphs, `-` lists, code fences, pipe tables, `` `code` ``, `**bold**` and http(s) links.
 
 ## Architecture of DevUtils.js
