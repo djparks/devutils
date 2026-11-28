@@ -14,7 +14,9 @@ It is plain HTML, CSS and JavaScript with **no build step, no package manager, n
 - `DevUtils.js`: all the logic, about 4.7k lines, loaded by a single `<script>` at the end of the body. Top-level code runs as soon as the script loads and looks elements up by id directly, so element ids in the HTML and JS must stay in sync.
 - `DevUtils.css`: one dark theme driven by CSS custom properties in `:root` (`--accent`, `--panel-bg`, `--green`, and so on). Use these variables rather than hard-coded colors.
 - `application.png`: the favicon (Flaticon attribution is in the footer).
-- `SplunkLinks.html`: a separate standalone page with inline CSS and JS, not part of the DevUtils sidebar. It lists Splunk search links by environment and project, plus predefined queries. Its configuration is the constants at the top of its script (`SPLUNK_URL`, `ENVIRONMENTS`, `PROJECTS`, `FILTER_QUERY`, `PREDEFINED`). The Help dialog fetches `SplunkHelp.md`. Under `file://` it falls back to a copy embedded in `<script id="helpFallback">`, so **update that copy whenever `SplunkHelp.md` changes**.
+- `SplunkLinks.html` / `.css` / `.js`: a separate standalone page, not part of the DevUtils sidebar. It lists Splunk search links by environment and project, plus predefined queries.
+  - **Configuration stays inline in the HTML:** the `<script>` defines the constants `SPLUNK_URL`, `EARLIEST`/`LATEST`, `ENVIRONMENTS`, `PROJECTS` (each with an `envs` list of where it's available), `FILTER_QUERY` and `PREDEFINED`. It must load before `SplunkLinks.js`, which reads those constants as globals.
+  - **The help text is also in the HTML,** as markdown in `<script type="text/markdown" id="helpMarkdown">`. There is no separate .md file. `mdRender` in `SplunkLinks.js` supports only what that text uses: headings, paragraphs, `-` lists, code fences, pipe tables, `` `code` ``, `**bold**` and http(s) links.
 
 ## Architecture of DevUtils.js
 
