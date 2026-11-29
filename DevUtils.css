@@ -314,7 +314,7 @@
   #jsTool .url-status:empty{display:none}
   #jsTool .url-area{white-space:pre;word-break:normal;tab-size:4}
   #jsTool .url-area.wrap{white-space:pre-wrap;word-break:break-all}
-  .vn-inputs{flex:none}
+  .vn-tool .vn-inputs{flex:none}   /* beats .dc-card{flex:1 1 380px}, which comes later */
   .vn-grid{grid-template-columns:110px minmax(0,1fr)}
   .vn-tool .url-status:empty{display:none}
   .vn-tool .nb-intro code,.vn-tool .sb-note code{font:12.5px var(--mono);color:var(--j-num)}
