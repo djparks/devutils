@@ -1,89 +1,61 @@
-# There are possible issues when trying to copy an Application Value
+# appValue.js: copy a storage value
 
-This bookmarklet reads a `localStorage` key and copies its value to your clipboard. Change the `KEY` value to fit your needs.
+Copies one value from the current page's `localStorage` (or `sessionStorage`) to the clipboard, for example an auth token you would otherwise dig out of DevTools under **Application > Storage**.
 
-## Bookmarklet code (one line, paste as the bookmark URL)
+## Install
+
+Create a bookmark and paste the whole contents of [appValue.js](appValue.js) (one line, starting `javascript:`) as its URL.
+
+## Configure
+
+Edit the start of the line before saving the bookmark:
 
 ```js
-javascript:(async()=>{const KEY='authToken',STORE=localStorage;const v=STORE.getItem(KEY);const toast=(m,ok=true)=>{const d=document.createElement('div');d.textContent=m;d.style.cssText='position:fixed;top:16px;right:16px;z-index:2147483647;color:#fff;padding:10px 16px;border-radius:8px;font:14px system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3);background:'+(ok?'#1a73e8':'#d93025');document.body.appendChild(d);setTimeout(()=>d.remove(),2500)};if(v===null){toast('Key "'+KEY+'" not found',false);return}try{await navigator.clipboard.writeText(v)}catch(e){const t=document.createElement('textarea');t.value=v;t.style.cssText='position:fixed;opacity:0';document.body.appendChild(t);t.select();document.execCommand('copy');t.remove()}toast('Copied "'+KEY+'" ✓')})();
+const KEY='authToken',STORE=localStorage;
 ```
 
-## Readable version
+- `KEY`: the storage key to copy.
+- `STORE`: `localStorage` or `sessionStorage`.
+
+Inside the quotes, write `\'` for a `'` and `\\` for a `\`. Write `%` as `%25`, because Chrome URL-decodes a bookmark before running it.
+
+## What it does
+
+- **Key found:** copies the value and shows a blue "Copied "authToken" ✓" toast.
+- **Key missing:** shows a red "Key "authToken" not found" toast and copies nothing.
+- **Clipboard blocked** (for example on a plain `http:` page): shows the value pre-selected in a small dialog with "Press ⌘C / Ctrl+C". The dialog closes when you copy, press Esc, or click outside it.
+
+## Variations
+
+Replace `const v=STORE.getItem(KEY);` with one of these. Keep the result `null` when nothing is found, so the "not found" toast still works.
+
+**One field of a JSON value:**
 
 ```js
-(async () => {
-  // ---- Edit these ----
-  const KEY = 'authToken';      // the key name shown in Application > Storage
-  const STORE = localStorage;   // or sessionStorage
-  // --------------------
-
-  const toast = (msg, ok = true) => {
-    const d = document.createElement('div');
-    d.textContent = msg;
-    d.style.cssText = `
-      position:fixed; top:16px; right:16px; z-index:2147483647;
-      color:#fff; padding:10px 16px; border-radius:8px;
-      font:14px system-ui,sans-serif; box-shadow:0 2px 8px rgba(0,0,0,.3);
-      background:${ok ? '#1a73e8' : '#d93025'};
-    `;
-    document.body.appendChild(d);
-    setTimeout(() => d.remove(), 2500);
-  };
-
-  const value = STORE.getItem(KEY);
-  if (value === null) {
-    toast(`Key "${KEY}" not found`, false);
-    return;
-  }
-
-  try {
-    await navigator.clipboard.writeText(value);
-  } catch (e) {
-    const t = document.createElement('textarea');
-    t.value = value;
-    t.style.cssText = 'position:fixed;opacity:0';
-    document.body.appendChild(t);
-    t.select();
-    document.execCommand('copy');
-    t.remove();
-  }
-
-  toast(`Copied "${KEY}" ✓`);
-})();
+const v=JSON.parse(STORE.getItem(KEY)??'null')?.user?.id??null;
 ```
 
-## Variations to swap in
-
-**Nested JSON value.** If the stored value is a JSON object and you want one field:
+**A cookie** (only cookies that aren't `HttpOnly`):
 
 ```js
-const value = JSON.parse(STORE.getItem(KEY))?.user?.id;
+const v=document.cookie.split('; ').find(c=>c.startsWith(KEY+'='))?.slice(KEY.length+1)??null;
 ```
 
-**Cookie.** This only works for cookies that aren't `HttpOnly`:
+**The whole store as JSON** (`KEY` is then only the name shown in the toast):
 
 ```js
-const value = document.cookie.split('; ')
-  .find(c => c.startsWith('sessionId='))?.split('=') [developer.chrome](https://developer.chrome.com/docs/devtools/console/reference);
+const v=JSON.stringify(Object.fromEntries(Object.entries(STORE)),null,2);
 ```
 
-**Whole storage as JSON:**
+**First key containing some text** (when key names include random IDs):
 
 ```js
-const value = JSON.stringify(Object.fromEntries(Object.entries(STORE)), null, 2);
-```
-
-**Partial key match.** This helps when key names include random IDs:
-
-```js
-const k = Object.keys(STORE).find(k => k.includes('token'));
-const value = STORE.getItem(k);
+const k=Object.keys(STORE).find(k=>k.includes(KEY));const v=k===undefined?null:STORE.getItem(k);
 ```
 
 ## Limitations
 
-- **Same origin only.** The bookmarklet reads the storage of the page you're on. It can't read another site's storage.
-- **Not available:** `HttpOnly` cookies, and IndexedDB without extra async code. IndexedDB needs its own `indexedDB.open(...)` logic.
-- **Iframes.** Storage inside an iframe belongs to the iframe's origin, so the bookmarklet won't see it from the top page.
-- **Strict CSP.** Some sites block bookmarklets. If it fails, the console in DevTools still works.
-- **Sensitive values.** Auth tokens on your clipboard can be read by other apps or clipboard history, so clear it when you're done.
+- **Same origin only.** It reads the storage of the page you're on, not of iframes or other sites.
+- **Not reachable:** `HttpOnly` cookies and IndexedDB.
+- **Some sites block bookmarklets.** The DevTools console still works there.
+- **Sensitive values.** Clipboard managers and macOS Universal Clipboard keep and sync what you copy. Clear the clipboard after pasting a token.
