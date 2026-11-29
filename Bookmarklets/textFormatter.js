@@ -9,9 +9,24 @@
 javascript:(function () {
   const HOST_ID = 'tf-bookmarklet-host';
   const existing = document.getElementById(HOST_ID);
-  if (existing) existing.remove();
+  if (existing) {
+    if (typeof existing.tfClose === 'function') existing.tfClose(); else existing.remove();
+  }
 
-  const selectedText = String(window.getSelection() || '').trim();
+  // Text selected inside an <input>/<textarea> is not part of window.getSelection() in every
+  // browser (Firefox returns ''), so fall back to the focused field's own selection.
+  function getSelectedText() {
+    const sel = String(window.getSelection() || '');
+    if (sel.trim()) return sel;
+    const el = document.activeElement;
+    if (el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT')) {
+      try {
+        if (el.selectionStart !== el.selectionEnd) return el.value.slice(el.selectionStart, el.selectionEnd);
+      } catch (e) { /* input types like email/number do not expose a selection */ }
+    }
+    return '';
+  }
+  const selectedText = getSelectedText().trim();
 
   /* ---------- DOM helper: no innerHTML, so it works on Trusted Types / strict-CSP pages ---------- */
   const h = (tag, props, ...kids) => {
@@ -263,7 +278,22 @@ javascript:(function () {
     root.append(h('style', { textContent: CSS }));
   }
 
-  const close = () => host.remove();
+  // Keys typed in the dialog must not reach the page's keyboard shortcuts. Events leaving a shadow
+  // root are retargeted to the host div, so the page cannot tell they came from a textarea. A
+  // capture listener on window runs before the page's document/body listeners (capture or bubble);
+  // stopping propagation does not cancel the default action, so typing still works.
+  const KEY_EVENTS = ['keydown', 'keypress', 'keyup'];
+  const onKey = e => {
+    if (!e.composedPath().includes(host)) return;
+    if (e.type === 'keydown' && e.key === 'Escape') close();
+    e.stopImmediatePropagation();
+  };
+  // Single exit path, so the window listeners are removed however the dialog is closed.
+  const close = () => {
+    for (const t of KEY_EVENTS) window.removeEventListener(t, onKey, true);
+    host.remove();
+  };
+  host.tfClose = close;
   const input = h('textarea', { rows: 6, placeholder: 'Paste or type text here...', spellcheck: false, value: selectedText });
   const output = h('textarea', { rows: 6, readOnly: true, spellcheck: false });
   const stats = h('div', { className: 'stats' });
@@ -331,14 +361,7 @@ javascript:(function () {
       h('button', { textContent: '🗑️ Clear', style: 'background:#6c757d', onclick: clearText })),
     stats);
 
-  // Keep keystrokes inside the dialog: events leaving a shadow root are retargeted to the host
-  // div, so the page would otherwise treat typing in the textarea as its own keyboard shortcuts.
-  for (const type of ['keydown', 'keypress', 'keyup']) {
-    box.addEventListener(type, e => {
-      if (type === 'keydown' && e.key === 'Escape') close();
-      e.stopPropagation();
-    });
-  }
+  for (const t of KEY_EVENTS) window.addEventListener(t, onKey, true);
 
   input.addEventListener('input', () => updateStats('Input', input.value));
   updateStats('Input', selectedText);
