@@ -866,6 +866,11 @@
           <p class="sb-note">Spring Boot binds every form below to the same property. In <code>@Value</code> and <code>@ConfigurationProperties(prefix)</code>, use the canonical kebab-case name: <code>@Value</code> only applies relaxed binding when it refers to the canonical form. For environment variables, Spring's documented rule removes dashes; the form that turns dashes into underscores also binds.</p>
           <div class="cm-cmd-list" id="vnSpring"></div>
         </section>
+        <section class="dc-card cm-cmds">
+          <h3 class="dc-title">Search a Spring Boot project</h3>
+          <p class="sb-note">One case-insensitive pattern finds the property in every style: in <code>.properties</code> and <code>.yml</code>, <code>@Value("${…}")</code>, environment variables, and Java field, getter/setter (<code>getBaseUrl</code>, <code>setBaseUrl</code>, <code>isBaseUrl</code>), builder (<code>withBaseUrl</code>) and constant (<code>BASE_URL</code>) names. The prefix is optional in the pattern, so it also finds <code>@ConfigurationProperties</code> fields and nested YAML keys, which sit on their own line. Whole-word matching skips longer names that only contain it, such as <code>serviceBaseUrl</code>.</p>
+          <div class="cm-cmd-list" id="vnSearch"></div>
+        </section>
       </div>
 
       <!-- Placeholder Tool View -->

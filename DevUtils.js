@@ -5081,6 +5081,7 @@ const vnValue = document.getElementById('vnValue');
 const vnStatus = document.getElementById('vnStatus');
 const vnCases = document.getElementById('vnCases');
 const vnSpring = document.getElementById('vnSpring');
+const vnSearch = document.getElementById('vnSearch');
 const VN_SAMPLE = 'my.service.baseUrl';
 
 // "billingFirstName" / "first_name" / "XMLHttpRequest" / "base64Url" -> lowercase words
@@ -5151,6 +5152,7 @@ function vnStatusMsg(msg, bad) {
 function runVn() {
   vnCases.innerHTML = '';
   vnSpring.innerHTML = '';
+  vnSearch.innerHTML = '';
   const raw = vnName.value.trim();
   if (!raw) { vnStatusMsg(''); return; }
 
@@ -5223,14 +5225,7 @@ function runVn() {
   }
   vnRow(vnSpring, 'SPRING_APPLICATION_JSON', "SPRING_APPLICATION_JSON='" + json.replace(/'/g, "'\\''") + "'");
 
-  // One case-insensitive pattern that matches every spelling: dots, dashes, underscores, brackets or nothing between words
-  const parts = segs.flatMap(s => s.words.concat(s.idx));
-  vnRow(vnSpring, 'Search (grep)', "grep -rniE '" + parts.join('[]._[-]*') + "' .", 'finds every form above');
-  const last = segs[segs.length - 1];
-  if (segs.length > 1) {
-    vnRow(vnSpring, 'Search (last part only)', "grep -rniE '" + last.words.concat(last.idx).join('[]._[-]*') + "' .",
-      'when the prefix is set separately');
-  }
+  vnSearchRows(segs);
 }
 
 // YAML for a property path: nested maps, list items for [n] indexes
@@ -5257,6 +5252,37 @@ function vnYaml(segs, keyFn, yv) {
     else pending = '- ';
   });
   return lines.join('\n');
+}
+
+// Regex that finds a property in all the spellings a Spring Boot project uses. Between words: an optional
+// "-", "_" or "." (base-url, base_url, BASE_URL, baseUrl). List indexes: "[0]", "_0" or ".0". The prefix is
+// optional so @ConfigurationProperties fields and nested YAML keys match; get/set/is/with cover accessors.
+// ere: POSIX extended syntax for grep -E (plain groups, no \b - use grep -w instead).
+function vnPattern(segs, { ere = false, full = false } = {}) {
+  const G = ere ? '(' : '(?:';
+  const SEP = '[-_.]?';
+  const seg = s => s.words.join(SEP) + s.idx.map(i => G + '\\[' + i + '\\]|' + SEP + i + ')').join('');
+  const prefix = segs.slice(0, -1).map(seg).join(SEP);
+  const last = seg(segs[segs.length - 1]);
+  const body = full ? prefix + SEP + last
+    : (prefix ? G + prefix + SEP + ')?' : '') + G + 'get|set|is|with)?' + last;
+  return ere ? body : '\\b' + body + '\\b';
+}
+
+function vnSearchRows(segs) {
+  const pat = vnPattern(segs);
+  const ere = vnPattern(segs, { ere: true });
+  vnRow(vnSearch, 'Regex', pat, 'IntelliJ / VS Code Find in Files: Regex on, Match Case off');
+  vnRow(vnSearch, 'Regex (case flag)', '(?i)' + pat, 'Java, ripgrep, PCRE, Python');
+  vnRow(vnSearch, 'Java', 'Pattern.compile("' + pat.replace(/\\/g, '\\\\') + '", Pattern.CASE_INSENSITIVE)');
+  vnRow(vnSearch, 'JavaScript', '/' + pat + '/gi');
+  vnRow(vnSearch, 'ripgrep', "rg -n -i --hidden -g '!.git' '" + pat + "' .", 'respects .gitignore; --hidden includes .env files');
+  vnRow(vnSearch, 'grep', "grep -rniwE --exclude-dir={.git,target,build,node_modules} '" + ere + "' .", 'macOS and GNU grep; -w = whole words');
+  if (segs.length > 1) {
+    const strict = vnPattern(segs, { full: true });
+    vnRow(vnSearch, 'Full name only', strict, 'when the last part alone is too common');
+    vnRow(vnSearch, 'Full name only (grep)', "grep -rniwE --exclude-dir={.git,target,build,node_modules} '" + vnPattern(segs, { ere: true, full: true }) + "' .");
+  }
 }
 
 vnName.addEventListener('input', runVn);
