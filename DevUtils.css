@@ -322,6 +322,12 @@
   .vn-tool .cm-cmd code{white-space:pre}
   .vn-tool .cm-cmd .vn-hint{display:block;font-size:11.5px;color:var(--text-muted);margin-top:2px}
   @media (max-width:700px){.vn-tool .cm-cmd{grid-template-columns:minmax(0,1fr) auto}}
+  .vn-toggle{display:flex;align-items:center;gap:8px;width:100%;padding:0;margin:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+  .vn-toggle::before{content:'▾';display:inline-block;width:12px;color:var(--text-dim);transition:transform .15s ease}
+  .vn-toggle[aria-expanded="false"]::before{transform:rotate(-90deg)}
+  .vn-toggle:hover::before{color:var(--text)}
+  .vn-toggle:focus-visible{outline:2px solid var(--border-focus);outline-offset:4px;border-radius:4px}
+  .vn-section.collapsed > :not(.dc-title){display:none}
 
   /* number base converter */
   .nb-tool{overflow:auto;gap:14px}

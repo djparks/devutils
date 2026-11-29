@@ -5106,9 +5106,7 @@ const VN_CASES = [
   ['Title Case', ws => ws.map(vnCap).join(' ')],
   ['Sentence case', ws => vnCap(ws.join(' '))],
   ['lower case', ws => ws.join(' ')],
-  ['UPPER CASE', ws => ws.join(' ').toUpperCase()],
-  ['flatcase', ws => ws.join('')],
-  ['UPPERFLATCASE', ws => ws.join('').toUpperCase()]
+  ['UPPER CASE', ws => ws.join(' ').toUpperCase()]
 ];
 
 // "servers[0]" -> { words: ['servers'], idx: ['0'] }
@@ -5284,6 +5282,15 @@ function vnSearchRows(segs) {
     vnRow(vnSearch, 'Full name only (grep)', "grep -rniwE --exclude-dir={.git,target,build,node_modules} '" + vnPattern(segs, { ere: true, full: true }) + "' .");
   }
 }
+
+// Collapsible sections: the heading button hides everything else in its card
+document.querySelectorAll('#vnTool .vn-toggle').forEach(btn => {
+  btn.onclick = () => {
+    const open = btn.getAttribute('aria-expanded') !== 'true';
+    btn.setAttribute('aria-expanded', String(open));
+    btn.closest('.vn-section').classList.toggle('collapsed', !open);
+  };
+});
 
 vnName.addEventListener('input', runVn);
 vnPrefix.addEventListener('input', runVn);
