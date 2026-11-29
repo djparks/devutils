@@ -14,12 +14,10 @@ public class MyServiceProperties {
 
 }
 
-
 Spring Boot thinks of these properties as:
 
 my.service.base-url
 my.service.timeout-seconds
-
 
 But they might appear differently in various places.
 
@@ -29,7 +27,6 @@ Usually kebab-case (recommended):
 
 my.service.base-url=https://api.example.com
 my.service.timeout-seconds=30
-
 
 Sometimes you'll see camelCase:
 
@@ -44,7 +41,6 @@ my:
   service:
     base-url: https://api.example.com
     timeout-seconds: 30
-
 
 or
 
@@ -174,7 +170,6 @@ When Hunting Down a Value
 If code references:
 
 @Value("${customer.api.url}")
-
 
 search for all of these:
 

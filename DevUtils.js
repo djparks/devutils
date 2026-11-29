@@ -3,7 +3,7 @@ const TOOLS = [
   ['🕘','Unix Time Converter'],
   ['64','Base64 String Encode/Decode'],
   ['✳️','JWT Debugger'], ['%','URL Encode/Decode'],
-  ['⇄','YAML / JSON / Properties'], ['JS','JavaScript Format / Minify'], ['01','Number Base Converter'],
+  ['⇄','YAML / JSON / Properties'], ['JS','JavaScript Format / Minify'], ['Aa','Variable Name Formats'], ['01','Number Base Converter'],
   ['📅','Date Calculator'], ['#','Hash Generator'], ['🔐','Chmod Calculator'], ['ms','Milliseconds to Seconds'], ['⏰','Cron Expression'], ['🛡️','SAML Parser'], ['{}','JSON Path Highlighter'], ['≠','Text Comparator'], ['🎨','VS Code Workspace Colors']
 ];
 
@@ -48,6 +48,7 @@ function selectTool(name) {
   const tdToolEl = document.getElementById('tdTool');
   const vcToolEl = document.getElementById('vcTool');
   const jsToolEl = document.getElementById('jsTool');
+  const vnToolEl = document.getElementById('vnTool');
   const otherToolEl = document.getElementById('otherTool');
 
   unixToolEl.style.display = 'none';
@@ -66,6 +67,7 @@ function selectTool(name) {
   tdToolEl.style.display = 'none';
   vcToolEl.style.display = 'none';
   jsToolEl.style.display = 'none';
+  vnToolEl.style.display = 'none';
   otherToolEl.style.display = 'none';
 
   if (name === 'Unix Time Converter') {
@@ -115,6 +117,9 @@ function selectTool(name) {
   } else if (name === 'JavaScript Format / Minify') {
     jsToolEl.style.display = 'flex';
     runJs();
+  } else if (name === 'Variable Name Formats') {
+    vnToolEl.style.display = 'flex';
+    runVn();
   } else {
     otherToolEl.style.display = 'flex';
     document.getElementById('otherToolName').textContent = name;
@@ -5068,6 +5073,197 @@ document.getElementById('jsUseAsInput').onclick = () => {
   document.querySelector('input[name="jsMode"]:not(:checked)').checked = true;
   runJs();
 };
+
+/* ---------------- Variable Name Formats ---------------- */
+const vnName = document.getElementById('vnName');
+const vnPrefix = document.getElementById('vnPrefix');
+const vnValue = document.getElementById('vnValue');
+const vnStatus = document.getElementById('vnStatus');
+const vnCases = document.getElementById('vnCases');
+const vnSpring = document.getElementById('vnSpring');
+const VN_SAMPLE = 'my.service.baseUrl';
+
+// "billingFirstName" / "first_name" / "XMLHttpRequest" / "base64Url" -> lowercase words
+function vnWords(s) {
+  return s.replace(/([\p{Ll}\p{N}])(\p{Lu})/gu, '$1 $2')
+    .replace(/(\p{Lu}+)(\p{Lu}\p{Ll})/gu, '$1 $2')
+    .split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(w => w.toLowerCase());
+}
+const vnCap = w => w.charAt(0).toUpperCase() + w.slice(1);
+const vnCamel = ws => ws.map((w, i) => i ? vnCap(w) : w).join('');
+
+const VN_CASES = [
+  ['camelCase', ws => vnCamel(ws)],
+  ['PascalCase', ws => ws.map(vnCap).join('')],
+  ['snake_case', ws => ws.join('_')],
+  ['SCREAMING_SNAKE_CASE', ws => ws.join('_').toUpperCase(), 'constants, environment variables'],
+  ['kebab-case', ws => ws.join('-')],
+  ['SCREAMING-KEBAB-CASE', ws => ws.join('-').toUpperCase(), 'also called COBOL-CASE'],
+  ['Train-Case', ws => ws.map(vnCap).join('-'), 'HTTP header style'],
+  ['dot.case', ws => ws.join('.')],
+  ['path/case', ws => ws.join('/')],
+  ['Title Case', ws => ws.map(vnCap).join(' ')],
+  ['Sentence case', ws => vnCap(ws.join(' '))],
+  ['lower case', ws => ws.join(' ')],
+  ['UPPER CASE', ws => ws.join(' ').toUpperCase()],
+  ['flatcase', ws => ws.join('')],
+  ['UPPERFLATCASE', ws => ws.join('').toUpperCase()]
+];
+
+// "servers[0]" -> { words: ['servers'], idx: ['0'] }
+function vnSegment(seg) {
+  const m = seg.match(/^([^[\]]*)((?:\[\d+\])*)$/);
+  const name = m ? m[1] : seg.replace(/[[\]]/g, ' ');
+  return { words: vnWords(name), idx: m ? [...m[2].matchAll(/\d+/g)].map(x => x[0]) : [] };
+}
+const vnIdx = (seg, open = '[', close = ']') => seg.idx.map(i => open + i + close).join('');
+const vnKebab = seg => seg.words.join('-') + vnIdx(seg);
+const vnShell = s => /^[\w@%+=:,./-]+$/.test(s) ? s : "'" + s.replace(/'/g, "'\\''") + "'";
+const vnYamlValue = s => s !== '' && /^[\w./@$-][\w ./@$:-]*$/.test(s) && !/:\s|\s$|^[-.]|^(true|false|yes|no|on|off|y|n|null|~)$/i.test(s) && (!/^[-+]?\.?\d/.test(s) || /^[-+]?(0|[1-9]\d*)$/.test(s)) ? s : JSON.stringify(s);
+
+function vnRow(list, label, text, hint) {
+  const row = document.createElement('div');
+  row.className = 'cm-cmd';
+  const lab = document.createElement('span');
+  lab.className = 'nb-label';
+  lab.textContent = label;
+  if (hint) {
+    const h = document.createElement('span');
+    h.className = 'vn-hint';
+    h.textContent = hint;
+    lab.appendChild(h);
+  }
+  const code = document.createElement('code');
+  code.textContent = text;
+  const b = document.createElement('button');
+  b.className = 'btn';
+  b.textContent = '📋 Copy';
+  b.onclick = () => copyText(text, b);
+  row.append(lab, code, b);
+  list.appendChild(row);
+}
+
+function vnStatusMsg(msg, bad) {
+  vnStatus.textContent = msg;
+  vnStatus.classList.toggle('bad', !!bad);
+}
+
+function runVn() {
+  vnCases.innerHTML = '';
+  vnSpring.innerHTML = '';
+  const raw = vnName.value.trim();
+  if (!raw) { vnStatusMsg(''); return; }
+
+  const words = vnWords(raw);
+  if (!words.length) { vnStatusMsg('The name has no letters or digits.', true); return; }
+  for (const [label, fn, hint] of VN_CASES) vnRow(vnCases, label, fn(words), hint);
+
+  // Spring property path: prefix segments + name segments
+  const prefixRaw = vnPrefix.value.trim().replace(/^\.+|\.+$/g, '');
+  const prefixSegs = prefixRaw ? prefixRaw.split('.').map(vnSegment) : [];
+  const nameSegs = raw.replace(/^\.+|\.+$/g, '').split('.').map(vnSegment);
+  const segs = prefixSegs.concat(nameSegs);
+  if (segs.some(s => !s.words.length)) {
+    vnStatusMsg('A part of the property name between dots is empty or has no letters or digits.', true);
+    return;
+  }
+  const hasIdx = segs.some(s => s.idx.length);
+  const canonical = segs.map(vnKebab).join('.');
+  const camel = segs.map(s => vnCamel(s.words) + vnIdx(s)).join('.');
+  const under = segs.map(s => s.words.join('_') + vnIdx(s)).join('.');
+  const envDoc = segs.map(s => s.words.join('') + vnIdx(s, '_', '')).join('_').toUpperCase();
+  const envLegacy = segs.map(s => s.words.join('_') + vnIdx(s, '_', '')).join('_').toUpperCase();
+
+  const value = vnValue.value;
+  const shown = value === '' ? '<value>' : value;
+  const arg = s => value === '' ? s + shown : vnShell(s + value);   // shell-quoted unless it's the placeholder
+  const yv = value === '' ? shown : vnYamlValue(value);
+
+  const notes = ['Canonical name: ' + canonical + '.'];
+  if (!prefixRaw && nameSegs.length === 1 && /^[\p{Lu}\p{N}]+(_[\p{Lu}\p{N}]+)+$/u.test(raw)) {
+    notes.push('This looks like an environment variable: each underscore could stand for "." or "-". Type the dotted property name (or set the prefix) for exact Spring names.');
+  }
+  vnStatusMsg(notes.join(' '));
+
+  vnRow(vnSpring, 'Canonical (kebab-case)', canonical, 'recommended everywhere');
+  vnRow(vnSpring, '.properties', canonical + '=' + shown, 'kebab-case (recommended)');
+  if (camel !== canonical) vnRow(vnSpring, '.properties (camelCase)', camel + '=' + shown);
+  if (under !== canonical) vnRow(vnSpring, '.properties (underscore)', under + '=' + shown);
+  vnRow(vnSpring, 'application.yml', vnYaml(segs, ws => ws.join('-'), yv), 'kebab-case (recommended)');
+  if (camel !== canonical) vnRow(vnSpring, 'application.yml (camelCase)', vnYaml(segs, vnCamel, yv));
+  vnRow(vnSpring, '@Value', '@Value("${' + canonical + '}")', 'use the canonical name');
+
+  // @ConfigurationProperties: the prefix box, or else everything before the last part
+  const cpPrefix = prefixRaw ? prefixSegs : segs.slice(0, -1);
+  const cpField = prefixRaw ? nameSegs : segs.slice(-1);
+  if (cpPrefix.length && !cpPrefix.some(s => s.idx.length)) {
+    const field = cpField[0];
+    const type = field.idx.length ? 'List<String>' : cpField.length > 1 ? vnCap(vnCamel(field.words)) : 'String';
+    const lines = ['@ConfigurationProperties(prefix = "' + cpPrefix.map(vnKebab).join('.') + '")',
+      'public class ' + vnCap(vnCamel(cpPrefix[cpPrefix.length - 1].words)) + 'Properties {',
+      '    private ' + type + ' ' + vnCamel(field.words) + ';' + (cpField.length > 1 ? '   // nested: ' + cpField.map(s => vnCamel(s.words) + vnIdx(s)).join('.') : ''),
+      '}'];
+    vnRow(vnSpring, '@ConfigurationProperties', lines.join('\n'), 'prefix must be canonical');
+  }
+
+  vnRow(vnSpring, 'Environment variable', envDoc, "Spring's documented form (dashes removed)");
+  if (envLegacy !== envDoc) vnRow(vnSpring, 'Environment variable (alt)', envLegacy, 'dashes as underscores; also binds');
+  vnRow(vnSpring, 'Shell', 'export ' + envDoc + '=' + (value === '' ? shown : vnShell(value)));
+  vnRow(vnSpring, 'Docker Compose', 'environment:\n  ' + envDoc + ': ' + yv);
+  vnRow(vnSpring, 'Kubernetes', 'env:\n  - name: ' + envDoc + '\n    value: ' + (value === '' ? '"<value>"' : JSON.stringify(value)), 'values must be strings');
+  vnRow(vnSpring, 'Command-line argument', 'java -jar app.jar ' + arg('--' + canonical + '='));
+  vnRow(vnSpring, 'JVM system property', 'java ' + arg('-D' + canonical + '=') + ' -jar app.jar');
+
+  let json;
+  if (hasIdx) {
+    json = JSON.stringify({ [canonical]: value === '' ? shown : value });
+  } else {
+    json = JSON.stringify(value === '' ? shown : value);
+    for (let i = segs.length - 1; i >= 0; i--) json = '{' + JSON.stringify(segs[i].words.join('-')) + ':' + json + '}';
+  }
+  vnRow(vnSpring, 'SPRING_APPLICATION_JSON', "SPRING_APPLICATION_JSON='" + json.replace(/'/g, "'\\''") + "'");
+
+  // One case-insensitive pattern that matches every spelling: dots, dashes, underscores, brackets or nothing between words
+  const parts = segs.flatMap(s => s.words.concat(s.idx));
+  vnRow(vnSpring, 'Search (grep)', "grep -rniE '" + parts.join('[]._[-]*') + "' .", 'finds every form above');
+  const last = segs[segs.length - 1];
+  if (segs.length > 1) {
+    vnRow(vnSpring, 'Search (last part only)', "grep -rniE '" + last.words.concat(last.idx).join('[]._[-]*') + "' .",
+      'when the prefix is set separately');
+  }
+}
+
+// YAML for a property path: nested maps, list items for [n] indexes
+function vnYaml(segs, keyFn, yv) {
+  const lines = [];
+  let indent = '';
+  let pending = '';          // "- " to put before the next key when we are inside a list item
+  segs.forEach((s, i) => {
+    const last = i === segs.length - 1;
+    let line = indent + pending + keyFn(s.words) + ':';
+    if (pending) indent += '  ';
+    pending = '';
+    if (!s.idx.length) {
+      lines.push(last ? line + ' ' + yv : line);
+      indent += '  ';
+      return;
+    }
+    lines.push(line);
+    s.idx.forEach((n, k) => {
+      if (n !== '0') lines.push(indent + '# list item [' + n + ']: items before it must be listed too');
+      if (k < s.idx.length - 1) { lines.push(indent + '-'); indent += '  '; }
+    });
+    if (last) lines.push(indent + '- ' + yv);
+    else pending = '- ';
+  });
+  return lines.join('\n');
+}
+
+vnName.addEventListener('input', runVn);
+vnPrefix.addEventListener('input', runVn);
+vnValue.addEventListener('input', runVn);
+document.getElementById('vnSample').onclick = () => { vnName.value = VN_SAMPLE; vnPrefix.value = ''; runVn(); vnName.focus(); };
+document.getElementById('vnClear').onclick = () => { vnName.value = ''; vnPrefix.value = ''; vnValue.value = ''; runVn(); vnName.focus(); };
 
 /* boot with Unix Time Converter */
 selectTool('Unix Time Converter');

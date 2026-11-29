@@ -314,6 +314,14 @@
   #jsTool .url-status:empty{display:none}
   #jsTool .url-area{white-space:pre;word-break:normal;tab-size:4}
   #jsTool .url-area.wrap{white-space:pre-wrap;word-break:break-all}
+  .vn-inputs{flex:none}
+  .vn-grid{grid-template-columns:110px minmax(0,1fr)}
+  .vn-tool .url-status:empty{display:none}
+  .vn-tool .nb-intro code,.vn-tool .sb-note code{font:12.5px var(--mono);color:var(--j-num)}
+  .vn-tool .cm-cmd{grid-template-columns:190px minmax(0,1fr) auto}
+  .vn-tool .cm-cmd code{white-space:pre}
+  .vn-tool .cm-cmd .vn-hint{display:block;font-size:11.5px;color:var(--text-muted);margin-top:2px}
+  @media (max-width:700px){.vn-tool .cm-cmd{grid-template-columns:minmax(0,1fr) auto}}
 
   /* number base converter */
   .nb-tool{overflow:auto;gap:14px}

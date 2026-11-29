@@ -839,6 +839,35 @@
         </section>
       </div>
 
+      <!-- Variable Name Formats Tool View -->
+      <div class="url-tool nb-tool vn-tool" id="vnTool" style="display:none">
+        <p class="nb-intro">Enter a variable or property name in any style, such as <code>baseUrl</code>, <code>base_url</code>, <code>BASE_URL</code> or <code>my.service.base-url</code>. Every case format and every Spring Boot relaxed-binding form of it is shown below.</p>
+        <section class="dc-card vn-inputs">
+          <div class="dc-grid vn-grid">
+            <label class="nb-label" for="vnName">Name</label>
+            <div class="dc-datefield">
+              <input type="text" class="nb-input" id="vnName" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" placeholder="e.g. my.service.baseUrl">
+              <button class="btn nb-mini" id="vnSample">Sample</button>
+              <button class="btn nb-mini" id="vnClear">Clear</button>
+            </div>
+            <label class="nb-label" for="vnPrefix">Spring prefix</label>
+            <input type="text" class="nb-input" id="vnPrefix" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" placeholder="optional: the @ConfigurationProperties prefix, e.g. my.service">
+            <label class="nb-label" for="vnValue">Value</label>
+            <input type="text" class="nb-input" id="vnValue" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" placeholder="optional: used in the example lines">
+          </div>
+          <div class="url-status" id="vnStatus"></div>
+        </section>
+        <section class="dc-card cm-cmds">
+          <h3 class="dc-title">Case formats</h3>
+          <div class="cm-cmd-list" id="vnCases"></div>
+        </section>
+        <section class="dc-card cm-cmds">
+          <h3 class="dc-title">Spring Boot relaxed binding</h3>
+          <p class="sb-note">Spring Boot binds every form below to the same property. In <code>@Value</code> and <code>@ConfigurationProperties(prefix)</code>, use the canonical kebab-case name: <code>@Value</code> only applies relaxed binding when it refers to the canonical form. For environment variables, Spring's documented rule removes dashes; the form that turns dashes into underscores also binds.</p>
+          <div class="cm-cmd-list" id="vnSpring"></div>
+        </section>
+      </div>
+
       <!-- Placeholder Tool View -->
       <div class="placeholder-tool" id="otherTool" style="display:none">
         <h3 id="otherToolName">Tool</h3>
