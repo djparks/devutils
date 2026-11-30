@@ -133,11 +133,35 @@ savedMenu.addEventListener('keydown', e => {
 });
 
 /* ================= Predefined tab ================= */
-for (const p of PREDEFINED) {
-  const tr = document.createElement('tr');
-  tr.append(cell(p.name), cell(p.description, 'desc'), actionCell(splunkLink(p.query), p.query));
-  $('predefRows').append(tr);
+const predefFilter = $('predefFilter');
+
+// Every whitespace-separated term must appear in the name or the description
+function renderPredefined() {
+  const terms = predefFilter.value.toLowerCase().split(/\s+/).filter(Boolean);
+  const shown = PREDEFINED.filter(p =>
+    terms.every(t => p.name.toLowerCase().includes(t) || p.description.toLowerCase().includes(t)));
+  const tbody = $('predefRows');
+  tbody.replaceChildren();
+  for (const p of shown) {
+    const tr = document.createElement('tr');
+    tr.append(cell(p.name), cell(p.description, 'desc'), actionCell(splunkLink(p.query), p.query));
+    tbody.append(tr);
+  }
+  if (!shown.length) {
+    const tr = document.createElement('tr');
+    const td = cell('No predefined queries match “' + predefFilter.value.trim() + '”.', 'empty');
+    td.colSpan = 3;
+    tr.append(td);
+    tbody.append(tr);
+  }
+  $('predefCount').textContent = terms.length
+    ? `${shown.length} of ${PREDEFINED.length}`
+    : `${PREDEFINED.length} quer${PREDEFINED.length === 1 ? 'y' : 'ies'}`;
 }
+predefFilter.addEventListener('input', renderPredefined);
+predefFilter.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { predefFilter.value = ''; renderPredefined(); }
+});
 
 /* ================= tabs ================= */
 function showTab(name) {
@@ -149,7 +173,7 @@ function showTab(name) {
     $('tab-' + t.dataset.tab).hidden = !on;
   }
   if (location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
-  if (name === 'filter') $('appFilter').focus();
+  (name === 'filter' ? $('appFilter') : predefFilter).focus();
 }
 const tabs = [...document.querySelectorAll('.tab')];
 tabs.forEach((t, i) => {
@@ -245,4 +269,5 @@ $('appFilter').placeholder = $('appFilter').placeholder.replace('⌘/', HK_FOCUS
 $('appFilter').title = $('appFilter').title.replace('⌘/', HK_FOCUS);
 
 renderFilter();
+renderPredefined();
 showTab(location.hash.slice(1));

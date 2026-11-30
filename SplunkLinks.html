@@ -39,6 +39,11 @@
   </section>
 
   <section class="panel" id="tab-predefined" hidden>
+    <div class="toolbar">
+      <input type="search" id="predefFilter" class="query-input" spellcheck="false" autocomplete="off"
+             placeholder="Filter by name or description…" aria-label="Filter predefined queries">
+      <span class="count" id="predefCount"></span>
+    </div>
     <table>
       <thead><tr><th>Name</th><th>Description</th><th></th></tr></thead>
       <tbody id="predefRows"></tbody>
