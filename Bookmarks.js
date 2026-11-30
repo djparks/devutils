@@ -37,11 +37,11 @@ function render() {
     const tlink = document.createElement('a');
     tlink.href = bm.url; tlink.target = '_blank'; tlink.rel = 'noopener';
     appendHighlighted(tlink, bm.title, terms);
-    title.append(tlink);
-
-    const url = document.createElement('td');
+    // URL sits on its own line below the title
+    const url = document.createElement('div');
     url.className = 'url';
     appendHighlighted(url, bm.url, terms);
+    title.append(tlink, url);
 
     const act = document.createElement('td');
     act.className = 'act';
@@ -53,14 +53,14 @@ function render() {
     copy.onclick = () => copyText(bm.url, copy);
     act.append(open, copy);
 
-    tr.append(title, url, act);
+    tr.append(title, act);
     tbody.append(tr);
   }
 
   if (!shown.length) {
     const tr = document.createElement('tr');
     const td = document.createElement('td');
-    td.className = 'empty'; td.colSpan = 3;
+    td.className = 'empty'; td.colSpan = 2;
     td.textContent = 'No bookmarks match “' + filterInput.value.trim() + '”.';
     tr.append(td);
     tbody.append(tr);

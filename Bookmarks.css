@@ -45,7 +45,7 @@ tbody tr:hover td { background: rgba(148, 163, 184, 0.04); }
 td.title { font-weight: 550; }
 td.title a { color: var(--text); text-decoration: none; }
 td.title a:hover { color: #a5b4fc; text-decoration: underline; }
-td.url { font: 12.5px var(--mono); color: var(--text-dim); word-break: break-all; }
+td.title .url { margin-top: 2px; font: 12.5px var(--mono); font-weight: normal; color: var(--text-dim); word-break: break-all; }
 td.act { white-space: nowrap; text-align: right; width: 1%; }
 td.empty { text-align: center; color: var(--text-muted); padding: 24px; }
 mark { background: rgba(99, 102, 241, 0.35); color: var(--text); border-radius: 2px; padding: 0 1px; }
