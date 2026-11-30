@@ -44,30 +44,32 @@ function actionCell(url, query) {
 const envSel = $('envSel'), projSel = $('projSel');
 for (const [sel, list] of [[envSel, ENVIRONMENTS], [projSel, PROJECTS]]) {
   sel.add(new Option('All', ''));
-  for (const x of list) sel.add(new Option(x.name, x.id));
+  for (const x of list) sel.add(new Option(x.id, x.id));
 }
 
 function renderFilter() {
   const tbody = $('filterRows');
   tbody.replaceChildren();
   const extra = $('extraQuery').value.trim();   // appended to every generated query
+  const app = $('appFilter').value.trim().toLowerCase();   // case-insensitive substring of application
   let n = 0;
   for (const env of ENVIRONMENTS) {
     if (envSel.value && envSel.value !== env.id) continue;
     for (const proj of PROJECTS) {
       if (projSel.value && projSel.value !== proj.id) continue;
       if (!proj.envs.includes(env.id)) continue;
+      if (app && !proj.application.toLowerCase().includes(app)) continue;
       const query = [fillTemplate(FILTER_QUERY, env, proj), extra].filter(Boolean).join(' ');
       const tr = document.createElement('tr');
-      tr.append(cell(env.name), cell(proj.name), cell(query, 'q'), actionCell(splunkLink(query), query));
+      tr.append(cell(proj.application), cell(env.id), cell(proj.id), cell(query, 'q'), actionCell(splunkLink(query), query));
       tbody.append(tr);
       n++;
     }
   }
   if (!n) {
     const tr = document.createElement('tr');
-    const td = cell('No links match — that project is not available in the selected environment.', 'empty');
-    td.colSpan = 4;
+    const td = cell('No links match the selected application, environment and project.', 'empty');
+    td.colSpan = 5;
     tr.append(td);
     tbody.append(tr);
   }
@@ -75,6 +77,7 @@ function renderFilter() {
 }
 envSel.onchange = projSel.onchange = renderFilter;
 $('extraQuery').addEventListener('input', renderFilter);
+$('appFilter').addEventListener('input', renderFilter);
 
 /* ----- "…" saved-queries menu ----- */
 const savedBtn = $('savedBtn'), savedMenu = $('savedMenu');

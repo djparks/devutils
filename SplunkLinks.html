@@ -18,6 +18,8 @@
 
   <section class="panel" id="tab-filter" hidden>
     <div class="toolbar">
+      <label>Application <input type="text" id="appFilter" class="app-input" spellcheck="false" autocomplete="off"
+             placeholder="int / pub" aria-label="Filter by application"></label>
       <label>Environment <select id="envSel"></select></label>
       <label>Project <select id="projSel"></select></label>
       <span class="count" id="filterCount"></span>
@@ -31,7 +33,7 @@
       <button class="btn" id="helpBtn">? Help</button>
     </div>
     <table>
-      <thead><tr><th>Environment</th><th>Project</th><th>Query</th><th></th></tr></thead>
+      <thead><tr><th>Application</th><th>Environment</th><th>Project</th><th>Query</th><th></th></tr></thead>
       <tbody id="filterRows"></tbody>
     </table>
   </section>
@@ -122,16 +124,16 @@ const SPLUNK_URL = 'https://splunk.example.com/en-US/app/search/search';
 const EARLIEST = '-24h', LATEST = 'now';
 
 const ENVIRONMENTS = [
-  { id: 'dev',  name: 'Dev',  index: 'app_dev'  },
-  { id: 'test', name: 'Test', index: 'app_test' },
-  { id: 'prod', name: 'Prod', index: 'app_prod' },
+  { id: 'dev',  index: 'app_dev'  },
+  { id: 'test', index: 'app_test' },
+  { id: 'prod', index: 'app_prod' },
 ];
 
-// envs: the environments the project is deployed to
+// application: 'int' or 'pub'. envs: the environment ids the project is deployed to
 const PROJECTS = [
-  { id: 'service', name: 'Service', envs: ['dev', 'test', 'prod'] },
-  { id: 'gateway', name: 'Gateway', envs: ['dev', 'test', 'prod'] },
-  { id: 'jobs',    name: 'Jobs',    envs: ['dev', 'prod'] },
+  { id: 'service', application: 'int', envs: ['dev', 'test', 'prod'] },
+  { id: 'gateway', application: 'pub', envs: ['dev', 'test', 'prod'] },
+  { id: 'jobs',    application: 'int', envs: ['dev', 'prod'] },
 ];
 
 // Filter-tab query template. Placeholders: {index} {env} {project}

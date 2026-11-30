@@ -38,8 +38,13 @@ h1 { font-size: 20px; margin: 0 0 16px; font-weight: 650; }
   background: var(--field-bg); color: var(--text); border: 1px solid var(--border-strong);
   font: 13px var(--mono);
 }
-.toolbar .query-input::placeholder { color: var(--text-muted); }
-.toolbar .query-input:focus { outline: none; border-color: var(--accent); }
+.toolbar .app-input {
+  width: 90px; padding: 5px 8px; border-radius: 6px;
+  background: var(--field-bg); color: var(--text); border: 1px solid var(--border-strong);
+  font: 13px var(--mono);
+}
+.toolbar .query-input::placeholder, .toolbar .app-input::placeholder { color: var(--text-muted); }
+.toolbar .query-input:focus, .toolbar .app-input:focus { outline: none; border-color: var(--accent); }
 
 /* "…" saved-queries menu */
 .saved-wrap { position: relative; }
