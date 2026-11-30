@@ -40,6 +40,12 @@ function actionCell(url, query) {
   return td;
 }
 
+/* ================= hot keys ================= */
+// Mac shows ⌘/⌥; elsewhere Ctrl/Alt. ⌘1-9 belong to the browser, so tabs use ⌥1-9.
+const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+const HK_FOCUS = IS_MAC ? '⌘/' : 'Ctrl+/';
+const hkTab = n => (IS_MAC ? '⌥' : 'Alt+') + n;
+
 /* ================= Filter tab ================= */
 const envSel = $('envSel'), projSel = $('projSel');
 for (const [sel, list] of [[envSel, ENVIRONMENTS], [projSel, PROJECTS]]) {
@@ -143,8 +149,32 @@ function showTab(name) {
     $('tab-' + t.dataset.tab).hidden = !on;
   }
   if (location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
+  if (name === 'filter') $('appFilter').focus();
 }
-for (const t of document.querySelectorAll('.tab')) t.onclick = () => showTab(t.dataset.tab);
+const tabs = [...document.querySelectorAll('.tab')];
+tabs.forEach((t, i) => {
+  t.onclick = () => showTab(t.dataset.tab);
+  t.title = `${t.textContent} (${hkTab(i + 1)})`;
+  const k = document.createElement('kbd');
+  k.className = 'hk'; k.textContent = hkTab(i + 1);
+  t.append(k);
+});
+
+// Puts the cursor in the Application filter, switching to the Filter tab if needed
+function focusApp() {
+  showTab('filter');
+  $('appFilter').focus();
+  $('appFilter').select();
+}
+
+window.addEventListener('keydown', e => {
+  if ($('helpDlg').open) return;
+  if ((e.metaKey || e.ctrlKey) && e.key === '/') { e.preventDefault(); focusApp(); return; }
+  // e.code, because ⌥digit types a symbol on a Mac
+  const m = e.altKey && !e.metaKey && !e.ctrlKey && e.code.match(/^Digit([1-9])$/);
+  const tab = m && tabs[m[1] - 1];
+  if (tab) { e.preventDefault(); showTab(tab.dataset.tab); }
+});
 window.addEventListener('hashchange', () => showTab(location.hash.slice(1)));
 
 /* ================= help (minimal markdown renderer) ================= */
@@ -209,6 +239,10 @@ $('helpBody').innerHTML = mdRender($('helpMarkdown').textContent);
 $('helpBtn').onclick = () => $('helpDlg').showModal();
 $('helpClose').onclick = () => $('helpDlg').close();
 $('helpDlg').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+
+// The HTML says ⌘/; show Ctrl+/ on other platforms
+$('appFilter').placeholder = $('appFilter').placeholder.replace('⌘/', HK_FOCUS);
+$('appFilter').title = $('appFilter').title.replace('⌘/', HK_FOCUS);
 
 renderFilter();
 showTab(location.hash.slice(1));
