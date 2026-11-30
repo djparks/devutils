@@ -40,35 +40,36 @@ Inside the quotes, write `\'` for a `'` and `\\` for a `\`. Write `%` as `%25`, 
 ## What it does
 
 - **Key found:** copies the value and shows a blue "Copied "authToken" ✓" toast (with `{origin}` filled in).
+- **Quoted value:** many apps save strings with `JSON.stringify`, so the stored value is `"abc123"`. Surrounding double quotes are removed and escapes such as `\"` are decoded, so `abc123` is copied. Objects, arrays and unquoted values are copied unchanged.
 - **Key missing:** shows a red "Key "authToken" not found" toast and copies nothing.
 - **Clipboard blocked** (for example on a plain `http:` page): shows the value pre-selected in a small dialog with "Press ⌘C / Ctrl+C". The dialog closes when you copy, press Esc, or click outside it.
 
 ## Variations
 
-Replace `const v=STORE.getItem(K);` with one of these. `K` is `KEY` with `{origin}` filled in. Keep the result `null` when nothing is found, so the "not found" toast still works.
+Replace `let v=STORE.getItem(K);` with one of these. `K` is `KEY` with `{origin}` filled in. Keep the result `null` when nothing is found, so the "not found" toast still works.
 
 **One field of a JSON value:**
 
 ```js
-const v=JSON.parse(STORE.getItem(K)??'null')?.user?.id??null;
+let v=JSON.parse(STORE.getItem(K)??'null')?.user?.id??null;
 ```
 
 **A cookie** (only cookies that aren't `HttpOnly`):
 
 ```js
-const v=document.cookie.split('; ').find(c=>c.startsWith(K+'='))?.slice(K.length+1)??null;
+let v=document.cookie.split('; ').find(c=>c.startsWith(K+'='))?.slice(K.length+1)??null;
 ```
 
 **The whole store as JSON** (`KEY` is then only the name shown in the toast):
 
 ```js
-const v=JSON.stringify(Object.fromEntries(Object.entries(STORE)),null,2);
+let v=JSON.stringify(Object.fromEntries(Object.entries(STORE)),null,2);
 ```
 
 **First key containing some text** (when key names include random IDs):
 
 ```js
-const k=Object.keys(STORE).find(k=>k.includes(K));const v=k===undefined?null:STORE.getItem(k);
+const k=Object.keys(STORE).find(k=>k.includes(K));let v=k===undefined?null:STORE.getItem(k);
 ```
 
 ## Limitations
