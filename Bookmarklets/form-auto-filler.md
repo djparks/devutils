@@ -34,10 +34,11 @@ Fields it doesn't recognise, disabled fields and read-only fields are left alone
 ## What it fills
 
 - **Fields:** text, email, tel, password, url, number, search and date inputs, inputs with no type, and textareas. Number fields get digits only.
+- **Country dropdowns:** a `<select>` for a country is set by country name or by code (`MX`/`MEX`, `IN`/`IND`, `CA`/`CAN`), checked against each option's text and value. If the list doesn't offer the generated country, another of the three is used; if it has none of them, it's left alone.
 - **Where:** the page, open shadow roots, and iframes from the same origin. Cross-origin iframes are skipped.
 - **Frameworks:** values are set the way React and similar frameworks notice, followed by `input`, `change`, `blur` and `focusout` events, so the app's state and validation update.
 
 ## Limitations
 
-- It doesn't fill `<select>` dropdowns, checkboxes or radio buttons.
+- It doesn't fill `<select>` dropdowns other than country, checkboxes or radio buttons.
 - Every field gets the same generated person; run it again for a new one.

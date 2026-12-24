@@ -14,7 +14,11 @@ javascript:(function () {
     domains: ['example.com', 'example.org', 'example.net'],
     streets: ['Main St', 'Oak Ave', 'Park Rd', 'First St', 'Second Ave', 'Elm St', 'Pine Rd', 'Cedar Ave'],
     cities: ['New York', 'Los Angeles', 'Chicago', 'Houston', 'Phoenix', 'Philadelphia', 'San Antonio', 'San Diego'],
-    countries: ['Mexico', 'India', 'Canada']
+    countries: [
+      { name: 'Mexico', codes: ['MX', 'MEX'] },
+      { name: 'India', codes: ['IN', 'IND'] },
+      { name: 'Canada', codes: ['CA', 'CAN'] }
+    ]
   };
 
   const pick = array => array[Math.floor(Math.random() * array.length)];
@@ -37,7 +41,7 @@ javascript:(function () {
       company,
       address: randInt(1, 9999) + ' ' + pick(testData.streets),
       city: pick(testData.cities),
-      country: pick(testData.countries),
+      country: pick(testData.countries).name,
       zipCode: String(randInt(10000, 99999)),
       age: String(age),
       birthDate: birth.getFullYear() + '-' + pad(birth.getMonth() + 1, 2) + '-' + pad(birth.getDate(), 2),
@@ -67,6 +71,8 @@ javascript:(function () {
     ['middleName', /\b(middle ?name|mname)\b/],
     ['lastName', /\b(last ?name|family ?name|surname|lname)\b/],
     ['country', /\bcountry(name)?\b(?! ?code)/],
+    // Only used for dropdowns: a "country code" text box may want a dialling code, so it is left blank.
+    ['countryCode', /\bcountry ?code\b/],
     ['username', /\b(user ?name|user ?id|login|user)\b/],
     ['company', /\b(company|organi[sz]ation|employer|business)\b/],
     ['fullName', /\b(full ?name|your name|name)\b/],
@@ -120,7 +126,8 @@ javascript:(function () {
   /* ---------- finding fields (document, same-origin iframes, open shadow roots) ---------- */
   const FIELD_SELECTOR = [
     'input[type="text"]', 'input[type="email"]', 'input[type="tel"]', 'input[type="password"]', 'input[type="url"]',
-    'input[type="number"]', 'input[type="search"]', 'input[type="date"]', 'input:not([type])', 'textarea'
+    'input[type="number"]', 'input[type="search"]', 'input[type="date"]', 'input:not([type])', 'textarea',
+    'select:not([multiple])'
   ].join(',');
 
   function collectFields(root, out) {
@@ -152,14 +159,50 @@ javascript:(function () {
     if (value === undefined || value === null || value === '') return false;
     if ((el.type || '').toLowerCase() === 'number') value = String(value).replace(/\D/g, '');
     if (value === '') return false;
-    const win = el.ownerDocument.defaultView || window;
     setNativeValue(el, value);
+    notifyChange(el);
+    return el.value !== '';
+  }
+
+  // Finds a country's option by name ("Mexico"), then by code ("MX", "MEX"), then by a name inside
+  // longer text ("Mexico (MX)"). Both the option's text and its value are checked.
+  function findCountryOption(options, country) {
+    const name = words(country.name);
+    const matchers = [
+      s => words(s) === name,
+      s => country.codes.includes(s.trim().toUpperCase()),
+      s => (' ' + words(s) + ' ').includes(' ' + name + ' ')
+    ];
+    for (const matches of matchers) {
+      const option = options.find(o => matches(o.text) || matches(o.value));
+      if (option) return option;
+    }
+    return null;
+  }
+
+  // Country is the only kind of dropdown that is filled. If the list does not offer the generated
+  // country, the other test countries are tried.
+  function fillSelect(el, field) {
+    if (field !== 'country' && field !== 'countryCode') return false;
+    const options = Array.from(el.options).filter(o => !o.disabled);
+    const preferred = testData.countries.filter(c => c.name === data.country);
+    for (const country of preferred.concat(testData.countries)) {
+      const option = findCountryOption(options, country);
+      if (!option) continue;
+      el.selectedIndex = option.index;
+      notifyChange(el);
+      return true;
+    }
+    return false;
+  }
+
+  function notifyChange(el) {
+    const win = el.ownerDocument.defaultView || window;
     el.dispatchEvent(new win.Event('input', { bubbles: true, composed: true }));
     el.dispatchEvent(new win.Event('change', { bubbles: true }));
     // blur does not bubble; focusout is its bubbling twin, which delegated validators listen for.
     el.dispatchEvent(new win.FocusEvent('blur'));
     el.dispatchEvent(new win.FocusEvent('focusout', { bubbles: true, composed: true }));
-    return el.value !== '';
   }
 
   /* ---------- main ---------- */
@@ -168,7 +211,9 @@ javascript:(function () {
 
   for (const input of collectFields(document, [])) {
     if (input.disabled || input.readOnly) continue;
-    if (!fillField(input, data[identifyFieldType(input)])) continue;
+    const field = identifyFieldType(input);
+    const filled = input.tagName === 'SELECT' ? fillSelect(input, field) : fillField(input, data[field]);
+    if (!filled) continue;
     filledCount++;
     const previous = input.style.backgroundColor;
     input.style.backgroundColor = '#e8f5e8';
