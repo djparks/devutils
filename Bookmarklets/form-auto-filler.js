@@ -3,8 +3,7 @@
 // It never submits the form.
 //
 // The data is deliberately fake: emails and websites use the reserved example.com/.org/.net domains
-// (RFC 2606), phone numbers are in the 555-0100..0199 range reserved for fiction, SSNs start with 9
-// (never issued), and the card number is the published 4111 1111 1111 1111 test card. That way a form
+// (RFC 2606), and phone numbers are in the 555-0100..0199 range reserved for fiction. That way a form
 // that sends email or texts cannot reach a real person.
 
 javascript:(function () {
@@ -41,10 +40,7 @@ javascript:(function () {
       birthDate: birth.getFullYear() + '-' + pad(birth.getMonth() + 1, 2) + '-' + pad(birth.getDate(), 2),
       website: 'https://' + company.toLowerCase() + '.example.com/',
       username: firstName.toLowerCase() + randInt(1, 999),
-      password: 'TestPass123!',
-      creditCard: '4111111111111111',
-      cvv: String(randInt(100, 999)),
-      ssn: randInt(900, 999) + '-' + pad(randInt(1, 99), 2) + '-' + pad(randInt(1, 9999), 4)
+      password: 'TestPass123!'
     };
   }
 
@@ -52,20 +48,16 @@ javascript:(function () {
 
   // The autocomplete attribute is the page author's own statement of what a field is, so it wins.
   const AUTOCOMPLETE = {
-    'given-name': 'firstName', 'family-name': 'lastName', name: 'fullName', 'cc-name': 'fullName',
+    'given-name': 'firstName', 'family-name': 'lastName', name: 'fullName',
     email: 'email', tel: 'phone', 'tel-national': 'phone', username: 'username',
     'new-password': 'password', 'current-password': 'password', organization: 'company',
     'street-address': 'address', 'address-line1': 'address', 'address-level2': 'city',
-    'postal-code': 'zipCode', 'cc-number': 'creditCard', 'cc-csc': 'cvv', url: 'website', bday: 'birthDate'
+    'postal-code': 'zipCode', url: 'website', bday: 'birthDate'
   };
 
   // Checked in order; the first match wins. Patterns run on words (see words()), so "age" does not
-  // match "message" and the CVV check comes before the generic card check.
+  // match "message".
   const RULES = [
-    ['cvv', /\b(cvv2?|cvc2?|cvn|csc|card (security|verification) (code|number))\b/],
-    ['fullName', /\b(card ?holder|name on card)\b/],
-    ['creditCard', /\b(credit ?card|card ?(number|num|no)|cc ?(number|num|no)|ccnum)\b/],
-    ['ssn', /\b(ssn|social security)\b/],
     ['email', /\be ?mail\b/],
     ['phone', /\b(phone|mobile|cell|tel|telephone)\b/],
     ['firstName', /\b(first ?name|given ?name|fname|forename)\b/],

@@ -6,7 +6,7 @@ Based on the Form Auto-Filler from [threatner/browser-bookmarklets](https://gith
 
 ## Use it only on test sites
 
-It fills **every** field it recognises, including passwords (`TestPass123!`) and card numbers, on whatever page you run it on. On a real site you may end up saving fake details to your account, or your password manager may offer to save `TestPass123!`. It also fills hidden "honeypot" fields, which can make a site's bot detection reject the form.
+It fills **every** field it recognises, including passwords (`TestPass123!`), on whatever page you run it on. On a real site you may end up saving fake details to your account, or your password manager may offer to save `TestPass123!`. It also fills hidden "honeypot" fields, which can make a site's bot detection reject the form.
 
 ## The test data
 
@@ -17,8 +17,6 @@ A new random person is generated each time. Every value is fake, and the email, 
 | Email | `taylor.moore@example.org` | `example.com`, `.org` and `.net` are reserved for documentation and testing (RFC 2606) |
 | Phone | `+1-415-555-0123` | 555-0100 to 555-0199 is reserved for fictional use |
 | Website | `https://codeworks.example.com/` | reserved domain |
-| SSN | `912-34-5678` | numbers starting with 9 are never issued as SSNs |
-| Card number / CVV | `4111111111111111` / 3 random digits | the published Visa test number |
 | Password | `TestPass123!` | fixed |
 
 It also fills first, last and full name, username, company, street address, city, a 5-digit ZIP code, age, and a date of birth that matches the age.
@@ -28,8 +26,8 @@ It also fills first, last and full name, username, company, street address, city
 For each field it checks, in this order:
 
 1. **The field type:** `password`, `email`, `tel` and `date` decide on their own.
-2. **The page's `autocomplete` attribute**, such as `given-name`, `postal-code` or `cc-number`. This is the page author's own statement of what the field is for.
-3. **Words in the field's name, id, placeholder, `aria-label` and label text.** `billingFirstName`, `first_name` and "First name" all count as "first name". Whole words are matched, so "message" isn't taken for "age". The CVV and "name on card" checks run before the card-number check.
+2. **The page's `autocomplete` attribute**, such as `given-name` or `postal-code`. This is the page author's own statement of what the field is for.
+3. **Words in the field's name, id, placeholder, `aria-label` and label text.** `billingFirstName`, `first_name` and "First name" all count as "first name". Whole words are matched, so "message" isn't taken for "age".
 
 Fields it doesn't recognise, disabled fields and read-only fields are left alone. Each filled field flashes green for 2 seconds, and a notice says how many were filled.
 
