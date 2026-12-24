@@ -2,7 +2,7 @@
 // Fills form fields with test data, including fields in same-origin iframes and open shadow roots.
 // It never submits the form.
 //
-// The data is deliberately fake: emails and websites use the reserved example.com/.org/.net domains
+// The data is deliberately fake: emails use the reserved example.com/.org/.net domains
 // (RFC 2606), and phone numbers are in the 555-0100..0199 range reserved for fiction. That way a form
 // that sends email or texts cannot reach a real person.
 
@@ -45,7 +45,6 @@ javascript:(function () {
       zipCode: String(randInt(10000, 99999)),
       age: String(age),
       birthDate: birth.getFullYear() + '-' + pad(birth.getMonth() + 1, 2) + '-' + pad(birth.getDate(), 2),
-      website: 'https://' + company.toLowerCase() + '.example.com/',
       username: firstName.toLowerCase() + randInt(1, 999),
       password: 'TestPass123!'
     };
@@ -59,7 +58,7 @@ javascript:(function () {
     email: 'email', tel: 'phone', 'tel-national': 'phone', username: 'username',
     'new-password': 'password', 'current-password': 'password', organization: 'company',
     'street-address': 'address', 'address-line1': 'address', 'address-level2': 'city',
-    country: 'country', 'country-name': 'country', 'postal-code': 'zipCode', url: 'website', bday: 'birthDate'
+    country: 'country', 'country-name': 'country', 'postal-code': 'zipCode', bday: 'birthDate'
   };
 
   // Checked in order; the first match wins. Patterns run on words (see words()), so "age" does not
@@ -80,8 +79,7 @@ javascript:(function () {
     ['city', /\b(city|town)\b/],
     ['address', /\b(address|street|addr|address line ?1)\b/],
     ['birthDate', /\b(birth ?date|date of birth|dob|birthday)\b/],
-    ['age', /\bage\b/],
-    ['website', /\b(website|web ?site|url|homepage)\b/]
+    ['age', /\bage\b/]
   ];
 
   // "billingFirstName" / "first_name" / "First-Name" -> "billing first name"
@@ -119,13 +117,12 @@ javascript:(function () {
 
     const combined = ' ' + [el.name, el.id, el.placeholder, el.getAttribute('aria-label'), labelText(el)].map(words).join(' ') + ' ';
     for (const [field, re] of RULES) if (re.test(combined)) return field;
-    if (type === 'url') return 'website';
     return 'text';
   }
 
   /* ---------- finding fields (document, same-origin iframes, open shadow roots) ---------- */
   const FIELD_SELECTOR = [
-    'input[type="text"]', 'input[type="email"]', 'input[type="tel"]', 'input[type="password"]', 'input[type="url"]',
+    'input[type="text"]', 'input[type="email"]', 'input[type="tel"]', 'input[type="password"]',
     'input[type="number"]', 'input[type="search"]', 'input[type="date"]', 'input:not([type])', 'textarea',
     'select:not([multiple])'
   ].join(',');

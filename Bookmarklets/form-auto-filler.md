@@ -10,13 +10,12 @@ It fills **every** field it recognises, including passwords (`TestPass123!`), on
 
 ## The test data
 
-A new random person is generated each time. Every value is fake, and the email, phone and website values are in ranges reserved for testing, so a form that sends email or texts can't reach anyone:
+A new random person is generated each time. Every value is fake, and the email and phone values are in ranges reserved for testing, so a form that sends email or texts can't reach anyone:
 
 | Field | Example | Why it's safe |
 | --- | --- | --- |
 | Email | `taylor.moore@example.org` | `example.com`, `.org` and `.net` are reserved for documentation and testing (RFC 2606) |
 | Phone | `+1-415-555-0123` | 555-0100 to 555-0199 is reserved for fictional use |
-| Website | `https://codeworks.example.com/` | reserved domain |
 | Password | `TestPass123!` | fixed |
 
 It also fills first, middle, last and full name, username, company, street address, city, country (Mexico, India or Canada), a 5-digit ZIP code, age, and a date of birth that matches the age.
@@ -33,7 +32,7 @@ Fields it doesn't recognise, disabled fields and read-only fields are left alone
 
 ## What it fills
 
-- **Fields:** text, email, tel, password, url, number, search and date inputs, inputs with no type, and textareas. Number fields get digits only.
+- **Fields:** text, email, tel, password, number, search and date inputs, inputs with no type, and textareas. Number fields get digits only.
 - **Country dropdowns:** a `<select>` for a country is set by country name or by code (`MX`/`MEX`, `IN`/`IND`, `CA`/`CAN`), checked against each option's text and value. If the list doesn't offer the generated country, another of the three is used; if it has none of them, it's left alone.
 - **Where:** the page, open shadow roots, and iframes from the same origin. Cross-origin iframes are skipped.
 - **Frameworks:** values are set the way React and similar frameworks notice, followed by `input`, `change`, `blur` and `focusout` events, so the app's state and validation update.
