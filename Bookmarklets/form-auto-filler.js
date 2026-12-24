@@ -13,7 +13,8 @@ javascript:(function () {
     companies: ['TechCorp', 'DataSoft', 'CloudInc', 'DevSolutions', 'CodeWorks', 'WebTech', 'AppForge', 'DigitalHub'],
     domains: ['example.com', 'example.org', 'example.net'],
     streets: ['Main St', 'Oak Ave', 'Park Rd', 'First St', 'Second Ave', 'Elm St', 'Pine Rd', 'Cedar Ave'],
-    cities: ['New York', 'Los Angeles', 'Chicago', 'Houston', 'Phoenix', 'Philadelphia', 'San Antonio', 'San Diego']
+    cities: ['New York', 'Los Angeles', 'Chicago', 'Houston', 'Phoenix', 'Philadelphia', 'San Antonio', 'San Diego'],
+    countries: ['Mexico', 'India', 'Canada']
   };
 
   const pick = array => array[Math.floor(Math.random() * array.length)];
@@ -28,6 +29,7 @@ javascript:(function () {
     const birth = new Date(new Date().getFullYear() - age, randInt(0, 11), randInt(1, 28));
     return {
       firstName,
+      middleName: pick(testData.firstNames.filter(name => name !== firstName)),
       lastName,
       fullName: firstName + ' ' + lastName,
       email: firstName.toLowerCase() + '.' + lastName.toLowerCase() + '@' + pick(testData.domains),
@@ -35,6 +37,7 @@ javascript:(function () {
       company,
       address: randInt(1, 9999) + ' ' + pick(testData.streets),
       city: pick(testData.cities),
+      country: pick(testData.countries),
       zipCode: String(randInt(10000, 99999)),
       age: String(age),
       birthDate: birth.getFullYear() + '-' + pad(birth.getMonth() + 1, 2) + '-' + pad(birth.getDate(), 2),
@@ -48,11 +51,11 @@ javascript:(function () {
 
   // The autocomplete attribute is the page author's own statement of what a field is, so it wins.
   const AUTOCOMPLETE = {
-    'given-name': 'firstName', 'family-name': 'lastName', name: 'fullName',
+    'given-name': 'firstName', 'additional-name': 'middleName', 'family-name': 'lastName', name: 'fullName',
     email: 'email', tel: 'phone', 'tel-national': 'phone', username: 'username',
     'new-password': 'password', 'current-password': 'password', organization: 'company',
     'street-address': 'address', 'address-line1': 'address', 'address-level2': 'city',
-    'postal-code': 'zipCode', url: 'website', bday: 'birthDate'
+    country: 'country', 'country-name': 'country', 'postal-code': 'zipCode', url: 'website', bday: 'birthDate'
   };
 
   // Checked in order; the first match wins. Patterns run on words (see words()), so "age" does not
@@ -61,7 +64,9 @@ javascript:(function () {
     ['email', /\be ?mail\b/],
     ['phone', /\b(phone|mobile|cell|tel|telephone)\b/],
     ['firstName', /\b(first ?name|given ?name|fname|forename)\b/],
+    ['middleName', /\b(middle ?name|mname)\b/],
     ['lastName', /\b(last ?name|family ?name|surname|lname)\b/],
+    ['country', /\bcountry(name)?\b(?! ?code)/],
     ['username', /\b(user ?name|user ?id|login|user)\b/],
     ['company', /\b(company|organi[sz]ation|employer|business)\b/],
     ['fullName', /\b(full ?name|your name|name)\b/],

@@ -19,7 +19,7 @@ A new random person is generated each time. Every value is fake, and the email, 
 | Website | `https://codeworks.example.com/` | reserved domain |
 | Password | `TestPass123!` | fixed |
 
-It also fills first, last and full name, username, company, street address, city, a 5-digit ZIP code, age, and a date of birth that matches the age.
+It also fills first, middle, last and full name, username, company, street address, city, country (Mexico, India or Canada), a 5-digit ZIP code, age, and a date of birth that matches the age.
 
 ## How fields are recognised
 
